@@ -48,4 +48,4 @@ One line each, with its date and its reason: `- YYYY-MM-DD · This rather than t
 - 2027-01-02 · No real date or moment of anybody in the code, the tests, the pictures or the history: the repository is meant to be public.
 - 2027-01-02 · An optional personal server, which only keeps one file: the same life on every device, without an account or a database.
 - 2027-01-02 · Node runs the TypeScript of the server directly rather than a second build: one thing less to build and to publish.
-- 2027-01-02 · The CI builds the image in `check` rather than in a job of its own: the ruleset has nothing more to require.
+- 2027-01-02 · The CI builds the image with Docker's own actions, in a job of its own, and pushes that very image: what is published is what was checked.
