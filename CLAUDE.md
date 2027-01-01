@@ -30,9 +30,8 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 - `npm run build`: writes `dist/`, which the CI publishes from `main` to https://memento-mori.fwoelffel.me (GitHub Pages)
 - `npm run build:server && npm start`: the server mode, on port 8080, with its life in `data/` (create the folder first)
 - `docker build .`: the image, which the CI checks and publishes from `main` to `ghcr.io/fwoelffel/memento-mori` (`docs/hosting.md`)
-- `tools/github.sh`: applies the GitHub settings again, after a change to `.github/ruleset.json` or once the repository is public
 
-The CI only knows `npm run check`, `npm run build` and `dist/`: keep these three names, whatever the stack. `.github/ruleset.json` names the jobs that must pass before a merge: a job added to `ci.yml` is not required until it is there, and a job renamed in one place only blocks every pull request.
+The CI only knows `npm run check`, `npm run build` and `dist/`: keep these three names, whatever the stack. The ruleset of the repository, in its settings on GitHub, names the jobs that must pass before a merge, here `check` and `image`: a job added to `ci.yml` is not required until it is there, and a job renamed in one place only blocks every pull request.
 
 ## Contributing
 Commit format, branches, code, tests and what to check before merging:
