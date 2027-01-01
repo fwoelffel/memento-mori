@@ -1,6 +1,7 @@
 import { layBricks } from "./bricks.ts";
 import { birthProblem, CATEGORIES, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
 import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
+import { browserStore, linkStore, read, write } from "./store.ts";
 import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
 import { isLanguage, WORDS, type Language } from "./words.ts";
 
@@ -20,26 +21,11 @@ const SHADES = Object.fromEntries(Object.entries(COLORS).map(([category, shades]
 const WHITES = ["#ffffff", "#f3f9fc", "#e9f3f8"].map(rgb);
 const [SKY, PLATE, STUD] = ["#8ed0f2", "#bfe6f8", "#cbecfa"].map(rgb);
 
-// ---------- What is kept in the browser
-const LIFE = "memento-mori";
+// ?life=<path or address> shows the life of that file, and never touches the one that is kept.
+const link = new URLSearchParams(location.search).get("life");
+const store = link ? linkStore(link) : browserStore();
+const DEMO = "demo-life.json";
 const LANGUAGE = "memento-mori:language";
-const UNREADABLE = "memento-mori:unreadable";
-
-function read(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null; // storage is blocked: saving will say so
-  }
-}
-function write(key: string, value: string): boolean {
-  try {
-    localStorage.setItem(key, value);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 const chosen = read(LANGUAGE);
 let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
@@ -54,22 +40,21 @@ let fallen: { moment: Moment; start: number } | null = null; // the last brick p
 
 const thisWeek = ({ birth }: Life) => Math.min(weekOf(birth, today()), WEEKS - 1);
 
-function open() {
-  const saved = read(LIFE);
-  life = saved === null ? null : parseLife(saved);
+async function open() {
+  const loaded = await store.load();
+  life = loaded.life;
   before = null;
   if (life) week = thisWeek(life);
-  else if (saved !== null) {
-    write(UNREADABLE, saved);
-    say(words.unreadable);
-  }
+  if (loaded.problem) say(words[loaded.problem]);
+  render();
 }
 
-/** Every change goes through here: saved, said, and ready to be undone. */
+/** Every change goes through here: shown, said, kept, and ready to be undone. */
 function change(next: Life, message: string) {
   before = life;
   life = next;
-  say(write(LIFE, formatLife(next)) ? message : words.notSaved);
+  say(message);
+  void store.save(next).then((isKept) => isKept || say(words.notSaved));
 }
 
 function say(message: string) {
@@ -118,13 +103,17 @@ function render() {
   document.title = words.title;
   $("language").textContent = language === "fr" ? "English" : "Français";
   $("language").lang = language === "fr" ? "en" : "fr";
-  $("setup").hidden = !setup;
+  $("setup").hidden = !setup || !!link;
   $("building").hidden = setup;
   $("moments").hidden = setup;
   $("cancel").hidden = !fixing;
-  $("fix-birth").hidden = setup;
+  $("fix-birth").hidden = setup || !!link;
+  $("mine").hidden = !link;
+  $("shared").hidden = !link || !life;
+  $("shared").textContent = link === DEMO ? words.demo : words.shared;
+  $("private").hidden = !!link;
   $("export").hidden = setup;
-  $("import").hidden = fixing;
+  $("import").hidden = fixing || !!link;
   $("undo").hidden = !before || setup;
   $("admire").hidden = setup || !scene;
   $("admire").textContent = admiring ? words.back : words.admire;
@@ -402,12 +391,8 @@ dialog.addEventListener("close", () => {
   if (dialog.returnValue === "replace" && picked) bringIn(picked);
 });
 
-// Another tab changed the life: this one must not write over it.
-addEventListener("storage", (event) => {
-  if (event.key !== LIFE && event.key !== null) return;
-  open();
-  render();
-});
+// Changed elsewhere, such as in another tab: this page must not write over it.
+store.watch(() => void open());
 // A phone takes the graphics away from a page left in the background.
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
@@ -424,6 +409,5 @@ new ResizeObserver(() => {
   frame();
 }).observe(view);
 
-open();
 start();
-render();
+await open();

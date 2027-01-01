@@ -28,6 +28,7 @@ main { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 32px; he
 #building { display: grid; gap: 16px; }
 h1 { font-size: clamp(34px, 4.1vw, 50px); font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
 #lead { margin-top: 8px; font-size: 18px; }
+#shared { margin-top: 4px; font-weight: 700; }
 h2 { flex: 1; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .card { background: var(--paper); border: var(--line); border-radius: var(--round); padding: 12px 14px; }
@@ -44,6 +45,7 @@ input[aria-invalid="true"] { border-color: var(--red); }
 .solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; }
 .solid:hover { background: #2b4352; }
 .solid:active { translate: 0 2px; }
+a.link { display: inline-flex; align-items: center; color: inherit; }
 .link { min-height: 44px; padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .link:hover { text-decoration-thickness: 4px; }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; }

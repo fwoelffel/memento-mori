@@ -17,6 +17,7 @@
         <header>
           <h1 data-t="title"></h1>
           <p id="lead"></p>
+          <p id="shared" hidden></p>
         </header>
 
         <form id="setup" novalidate hidden>
@@ -65,7 +66,8 @@
         <ul id="moments" role="list" aria-labelledby="address"></ul>
 
         <footer>
-          <p data-t="private"></p>
+          <p id="private" data-t="private"></p>
+          <a class="link" id="mine" href="./" data-t="mine" hidden></a>
           <button type="button" class="link" id="export" data-t="export"></button>
           <button type="button" class="link" id="import" data-t="import"></button>
           <input type="file" id="file" accept=".json,application/json" hidden />
