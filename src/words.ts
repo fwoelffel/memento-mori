@@ -15,13 +15,19 @@ const en = {
   back: "Place a brick",
   undo: "Undo",
   fixBirth: "Change my date of birth",
-  private: "Everything stays in this browser. Clearing its data erases your life from it.",
+  export: "Export",
+  import: "Import",
+  keep: "Keep it as it is",
+  replace: "Replace it",
+  imported: "The life of the file is on your plate.",
+  notALife: "This file is not a life exported from Memento Mori: nothing has changed.",
+  private: "Everything stays in this browser, which can erase it. Export your life to keep it in a file.",
   noScene: "This browser cannot draw the bricks in 3D (WebGL 2 is missing). Your moments are still kept, in words.",
   past: "That week was…",
   present: "This week is…",
   future: "I would like…",
   unreadable: "The life saved here cannot be read. A copy of it is kept in this browser.",
-  notSaved: "This browser refuses to save. What you place will be lost when you close the page.",
+  notSaved: "This browser refuses to save. Export your life before you close the page, or it will be lost.",
   offPlate: "This date is not on your plate.",
   birthMissing: "Give your full date of birth.",
   birthFuture: "This date is still to come.",
@@ -33,6 +39,10 @@ const en = {
   placed: (name: string) => `${name}: brick placed.`,
   removed: (name: string) => `${name}: brick removed.`,
   remove: (name: string) => `Remove ${name}`,
+  askReplace: (theirs: number, yours: number) => {
+    const has = (n: number) => (n === 0 ? "has no moments" : n === 1 ? "has 1 moment" : `has ${n.toLocaleString("en")} moments`);
+    return `Put the life of this file in place of yours? It ${has(theirs)}. Yours, which ${has(yours)}, will be replaced.`;
+  },
   categories: { family: "Family", love: "Love", studies: "Studies", work: "Work", travel: "Travel", other: "Other" } as Record<Category, string>,
 };
 
@@ -51,13 +61,19 @@ const fr: typeof en = {
   back: "Poser une brique",
   undo: "Annuler",
   fixBirth: "Changer ma date de naissance",
-  private: "Tout reste dans ce navigateur. Effacer ses données y efface aussi ta vie.",
+  export: "Exporter",
+  import: "Importer",
+  keep: "La garder telle quelle",
+  replace: "La remplacer",
+  imported: "La vie du fichier est sur ta plaque.",
+  notALife: "Ce fichier n’est pas une vie exportée de Memento Mori : rien n’a changé.",
+  private: "Tout reste dans ce navigateur, qui peut l’effacer. Exporte ta vie pour la garder dans un fichier.",
   noScene: "Ce navigateur ne sait pas dessiner les briques en 3D (il lui manque WebGL 2). Tes moments sont quand même gardés, en mots.",
   past: "Cette semaine-là, c’était…",
   present: "Cette semaine, c’est…",
   future: "J’aimerais…",
   unreadable: "La vie enregistrée ici est illisible. Une copie en est gardée dans ce navigateur.",
-  notSaved: "Ce navigateur refuse d’enregistrer. Ce que tu poses sera perdu en fermant la page.",
+  notSaved: "Ce navigateur refuse d’enregistrer. Exporte ta vie avant de fermer la page, ou elle sera perdue.",
   offPlate: "Cette date n’est pas sur ta plaque.",
   birthMissing: "Donne ta date de naissance complète.",
   birthFuture: "Cette date n’est pas encore arrivée.",
@@ -69,6 +85,10 @@ const fr: typeof en = {
   placed: (name) => `${name} : brique posée.`,
   removed: (name) => `${name} : brique retirée.`,
   remove: (name) => `Retirer ${name}`,
+  askReplace: (theirs, yours) => {
+    const has = (n: number) => (n === 0 ? "n’a aucun moment" : n === 1 ? "a 1 moment" : `a ${n.toLocaleString("fr")} moments`);
+    return `Mettre la vie de ce fichier à la place de la tienne ? Elle ${has(theirs)}. La tienne, qui ${has(yours)}, sera remplacée.`;
+  },
   categories: { family: "Famille", love: "Amour", studies: "Études", work: "Travail", travel: "Voyage", other: "Autre" },
 };
 

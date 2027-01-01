@@ -34,6 +34,9 @@ function isMoment(value: unknown): value is Moment {
   );
 }
 
+/** A life as it is saved, in the browser and in a file. */
+export const formatLife = (life: Life): string => JSON.stringify({ version: 1, ...life });
+
 /** Reads a saved life. All or nothing: a moment that cannot be read must not vanish in silence. */
 export function parseLife(json: string): Life | null {
   let value: unknown;
@@ -42,6 +45,8 @@ export function parseLife(json: string): Life | null {
   } catch {
     return null;
   }
-  if (!isObject(value) || !isDay(value.birth) || !Array.isArray(value.moments) || !value.moments.every(isMoment)) return null;
+  // The first lives were saved without a version.
+  if (!isObject(value) || (value.version ?? 1) !== 1) return null;
+  if (!isDay(value.birth) || !Array.isArray(value.moments) || !value.moments.every(isMoment)) return null;
   return { birth: value.birth, moments: value.moments };
 }
