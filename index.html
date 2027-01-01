@@ -66,6 +66,9 @@
 
         <footer>
           <p data-t="private"></p>
+          <button type="button" class="link" id="export" data-t="export"></button>
+          <button type="button" class="link" id="import" data-t="import"></button>
+          <input type="file" id="file" accept=".json,application/json" hidden />
           <button type="button" class="link" id="fix-birth" data-t="fixBirth"></button>
           <button type="button" class="link" id="language"></button>
         </footer>
@@ -78,5 +81,15 @@
         <button type="button" class="solid" id="admire"></button>
       </div>
     </main>
+
+    <dialog id="replace" class="card" aria-labelledby="ask-replace">
+      <form method="dialog">
+        <p id="ask-replace"></p>
+        <div class="row">
+          <button class="solid" value="keep" data-t="keep" autofocus></button>
+          <button class="link" value="replace" data-t="replace"></button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

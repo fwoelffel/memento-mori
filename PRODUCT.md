@@ -40,6 +40,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - Take a brick out. Placing and taking out can be undone until another week is chosen.
 - Admire the whole plate, in isometric view.
 - Correct the date of birth: the moments keep their dates.
+- Export the life to a file, and import one. A file that is not a life, or has a part that cannot be read, is refused as a whole. Replacing a life asks first, and can be undone.
 
 **Lasting limits**
 - Nothing to sell: no payment, no order, no print service.
@@ -47,7 +48,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - No limit to the number of moments: one a week goes past any small limit within a year.
 
 **Current state, not final**
-- The life is only kept in the browser: clearing its data erases it. Saving it to a file and reading it back is the next need.
+- The life is only kept in the browser, which can erase it: exporting it is up to the person, and nothing reminds them. Two devices only share a life through its file.
 - A moment lasts one week and is one brick high. It should have a start and an end, and be 1 to 3 bricks high.
 - A moment cannot be edited: it is taken out and placed again.
 - The plate holds 90 years. Their number should be chosen, from 1 to 120.

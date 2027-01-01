@@ -1,5 +1,5 @@
 import { layBricks } from "./bricks.ts";
-import { birthProblem, CATEGORIES, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
+import { birthProblem, CATEGORIES, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
 import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
 import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
 import { isLanguage, WORDS, type Language } from "./words.ts";
@@ -69,7 +69,7 @@ function open() {
 function change(next: Life, message: string) {
   before = life;
   life = next;
-  say(write(LIFE, JSON.stringify(next)) ? message : words.notSaved);
+  say(write(LIFE, formatLife(next)) ? message : words.notSaved);
 }
 
 function say(message: string) {
@@ -123,6 +123,8 @@ function render() {
   $("moments").hidden = setup;
   $("cancel").hidden = !fixing;
   $("fix-birth").hidden = setup;
+  $("export").hidden = setup;
+  $("import").hidden = fixing;
   $("undo").hidden = !before || setup;
   $("admire").hidden = setup || !scene;
   $("admire").textContent = admiring ? words.back : words.admire;
@@ -361,6 +363,43 @@ $("language").addEventListener("click", () => {
   say("");
   $("birth-error").textContent = "";
   render();
+});
+
+// ---------- A life in a file
+$("export").addEventListener("click", () => {
+  if (!life) return;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([formatLife(life)], { type: "application/json" }));
+  link.download = `memento-mori-${toIso(today())}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000); // Safari reads it after the click
+});
+
+const file = $<HTMLInputElement>("file");
+const dialog = $<HTMLDialogElement>("replace");
+let picked: Life | null = null;
+
+function bringIn(next: Life) {
+  change(next, words.imported);
+  week = thisWeek(next);
+  fallen = null;
+  render();
+  $("address").focus();
+}
+$("import").addEventListener("click", () => file.click());
+file.addEventListener("change", async () => {
+  const chosenFile = file.files?.[0];
+  if (!chosenFile) return;
+  picked = parseLife(await chosenFile.text().catch(() => ""));
+  file.value = ""; // or the same file could not be picked again
+  if (!picked || birthProblem(picked.birth, today(), picked.moments)) return say(words.notALife);
+  if (!life) return bringIn(picked);
+  $("ask-replace").textContent = words.askReplace(picked.moments.length, life.moments.length);
+  dialog.returnValue = "keep"; // what Escape means
+  dialog.showModal();
+});
+dialog.addEventListener("close", () => {
+  if (dialog.returnValue === "replace" && picked) bringIn(picked);
 });
 
 // Another tab changed the life: this one must not write over it.

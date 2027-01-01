@@ -7,7 +7,7 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 
 ## Architecture
 - `src/weeks.ts`: the rules of the calendar. Days and weeks are plain numbers, without time zone.
-- `src/life.ts`: what a life and a moment are, what makes a date of birth usable, and reading a saved life. It does not know where it is saved.
+- `src/life.ts`: what a life and a moment are, what makes a date of birth usable, and how a life is written and read. The browser and the exported file hold the same text. It does not know where it is saved.
 - `src/bricks.ts`: which bricks a life makes and how they stack. It knows neither colours nor the screen.
 - `src/scene.ts`: draws boxes and studs, with their shadows, their fall and the jump of the bricks around. It knows nothing of weeks.
 - `src/words.ts`: every text, in English and in French. A text of `index.html` is named by its `data-t`.

@@ -7,7 +7,11 @@ Give your date of birth, and the weeks you have lived are laid as white bricks. 
 In English and in French. It needs a browser with WebGL 2.
 
 ## Your data
-Everything stays in your browser. There is no account, no server and no audience measurement. Clearing the data of the site erases your life from it, and it cannot be saved to a file yet.
+Everything stays in your browser. There is no account, no server and no audience measurement.
+
+"Export" saves your life to a file, and "Import" reads it back, here or on another device. Do it now and then: clearing the data of the site erases your life from the browser.
+
+> **Safari, on a Mac as well as on an iPhone or an iPad, deletes the data of a site you have not used for a while**: after seven days of browsing without a visit to it.
 
 ## Host it yourself
 It is a static site. With Node 26:
