@@ -1,15 +1,18 @@
 import { birthProblem, formatLife, parseLife, type Life } from "./life.ts";
 import { today } from "./weeks.ts";
 
-/** `unopened`: the life of a link could not be read. */
-export type Problem = "unreadable" | "unopened";
+/** `unopened`: the life of a link could not be read. `offline`: the server cannot be reached, and the life is the last one known. */
+export type Problem = "unreadable" | "unopened" | "offline";
+/** `notSaved`: this page is the only one to have it. The others: it is gone, and the life must be loaded again. */
+export type Trouble = "notSaved" | "outdated" | "dropped";
 /** No life and no problem: there is none yet. */
 export type Loaded = { life: Life | null; problem?: Problem };
 /** Where a life is kept. */
 export type Store = {
-  load(): Promise<Loaded>;
-  /** False when it could not be kept. */
-  save(life: Life): Promise<boolean>;
+  /** Null when there is nothing new. */
+  load(): Promise<Loaded | null>;
+  /** Null when it is kept. */
+  save(life: Life): Promise<Trouble | null>;
   /** Tells when the life may have changed elsewhere. */
   watch(changed: () => void): void;
 };
@@ -42,7 +45,7 @@ export const browserStore = (): Store => ({
     write(UNREADABLE, saved);
     return { life: null, problem: "unreadable" };
   },
-  save: async (life) => write(LIFE, formatLife(life)),
+  save: async (life) => (write(LIFE, formatLife(life)) ? null : "notSaved"),
   // A null key means that the whole storage was cleared.
   watch: (changed) => addEventListener("storage", ({ key }) => (key === LIFE || key === null) && changed()),
 });
@@ -59,6 +62,76 @@ export const linkStore = (address: string, request = fetch): Store => ({
     }
     return { life: null, problem: "unopened" };
   },
-  save: async () => true, // the page says from the start that nothing is kept
+  save: async () => null, // the page says from the start that nothing is kept
   watch() {},
 });
+
+/** The life of one's own server, the same on every device. One request at a time, so that no answer is older than the one before. */
+export function serverStore(request = fetch): Store {
+  let known: Life | null = null; // the last life the server had
+  let version: string | null = null; // of `known`; null: it must be read again
+  let line = 0; // goes up when the server turns out to have another life: what was built on the old one must not replace it
+  let isOffline = false; // and it was said
+  let last: Promise<unknown> = Promise.resolve();
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let tell: (() => void) | undefined;
+
+  function queue<T>(task: () => Promise<T>): Promise<T> {
+    const result = last.then(task);
+    last = result.catch(() => {});
+    return result;
+  }
+  /** Null when the answer does not come from the server of the life: a proxy answers too when it is stopped. */
+  async function ask(init?: RequestInit) {
+    try {
+      const response = await request("/api/life", { cache: "no-store", signal: AbortSignal.timeout(10_000), ...init });
+      const answered = response.headers.get("Life-Version");
+      return answered === null ? null : { status: response.status, version: answered, text: await response.text() };
+    } catch {
+      return null;
+    }
+  }
+  return {
+    load: () =>
+      queue(async () => {
+        const answer = await ask();
+        if (answer?.status !== 200) {
+          clearTimeout(retry);
+          if (tell) retry = setTimeout(tell, 5_000);
+          if (isOffline) return null;
+          isOffline = true;
+          version = null;
+          line++;
+          return { life: known, problem: "offline" };
+        }
+        isOffline = false;
+        if (answer.version === version) return null;
+        version = answer.version;
+        line++;
+        known = parseLife(answer.text);
+        return answer.text && !known ? { life: null, problem: "unreadable" } : { life: known };
+      }),
+    save(life) {
+      const from = line;
+      return queue(async () => {
+        if (from !== line) return "outdated";
+        const answer = await ask({ method: "PUT", headers: { "Life-Version": version ?? "" }, body: formatLife(life) });
+        if (answer?.status === 204) {
+          version = answer.version;
+          known = life;
+          return null;
+        }
+        version = null;
+        isOffline = false;
+        line++;
+        return answer?.status === 412 ? "outdated" : "dropped";
+      });
+    },
+    watch(changed) {
+      tell = changed;
+      const back = () => document.visibilityState === "visible" && changed();
+      document.addEventListener("visibilitychange", back);
+      addEventListener("focus", back);
+    },
+  };
+}

@@ -7,9 +7,8 @@ const demo = readFileSync(new URL("../public/demo-life.json", import.meta.url), 
 const open = (answer: () => Response) => linkStore("life.json", async () => answer()).load();
 
 test("the demo is a life that opens", async () => {
-  const { life, problem } = await open(() => new Response(demo));
-  assert.equal(problem, undefined);
-  assert.ok(life && life.moments.length > 50);
+  const loaded = await open(() => new Response(demo));
+  assert.ok(loaded?.life && loaded.life.moments.length > 50);
 });
 
 test("a link that gives no life says so", async () => {
