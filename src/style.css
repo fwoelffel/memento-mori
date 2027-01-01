@@ -1,0 +1,95 @@
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/figtree-latin.woff2") format("woff2");
+}
+:root {
+  --ink: #16242e;
+  --sky: #8ed0f2;
+  --plate: #bfe6f8;
+  --paper: #fff;
+  --red: #e2382c;
+  --deep-red: #96180f;
+  --line: 2.5px solid var(--ink);
+  --round: 14px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--sky); }
+body { font: 500 16px/1.4 "Figtree", sans-serif; color: var(--ink); accent-color: var(--red); caret-color: var(--red); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+main { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 32px; height: 100dvh; padding: 24px; }
+#words { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; margin: -6px; padding: 6px; }
+#building { display: grid; gap: 16px; }
+h1 { font-size: clamp(34px, 4.1vw, 50px); font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+#lead { margin-top: 8px; font-size: 18px; }
+h2 { flex: 1; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
+.card { background: var(--paper); border: var(--line); border-radius: var(--round); padding: 12px 14px; }
+.error { color: var(--deep-red); font-weight: 700; }
+
+input { width: 100%; min-height: 52px; padding: 0 16px; border: var(--line); border-radius: var(--round); background: var(--paper); font-size: 18px; }
+input::placeholder { color: #4c6675; opacity: 1; }
+input[aria-invalid="true"] { border-color: var(--red); }
+#setup { display: grid; gap: 8px; }
+#setup label { font-weight: 800; }
+#dates { margin-bottom: 10px; }
+#day { flex: 1; width: auto; min-width: 150px; min-height: 44px; font-size: 16px; }
+
+.solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; }
+.solid:hover { background: #2b4352; }
+.solid:active { translate: 0 2px; }
+.link { min-height: 44px; padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.link:hover { text-decoration-thickness: 4px; }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; }
+.icon:hover:enabled { background: var(--plate); }
+.icon:disabled { opacity: 0.35; cursor: default; }
+.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
+
+/* Below the buttons, which must not move when a brick is placed. */
+#moments { padding: 0; list-style: none; }
+#moments li { display: flex; align-items: center; gap: 10px; }
+#moments li > svg { flex: none; width: 34px; height: 28px; }
+#moments li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#moments b { display: block; }
+
+#hint { margin: 7px 2px 9px; font-size: 15px; }
+/* The bricks are the buttons that place them. */
+#bricks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#bricks button { display: grid; justify-items: center; padding: 6px 4px 8px; border: 2.5px solid transparent; border-radius: var(--round); background: none; font-weight: 800; line-height: 1.2; }
+#bricks svg { height: 54px; max-width: 100%; transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+#bricks button:is(:hover, :focus-visible) svg { translate: 0 -5px; }
+#bricks button:active svg { translate: 0 4px; transition-duration: 0.05s; }
+#bricks .last { border-color: var(--ink); background: rgb(255 255 255 / 0.42); }
+
+#message { flex: 1; font-weight: 700; }
+footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; font-size: 15px; }
+footer p { flex-basis: 100%; }
+
+#view { position: relative; overflow: hidden; min-height: 0; border: var(--line); border-radius: var(--round); background: var(--sky); }
+#view.ready { cursor: pointer; }
+#scene, #slot { position: absolute; inset: 0; width: 100%; height: 100%; }
+#slot { pointer-events: none; }
+/* White casing: bricks can be red too. */
+#slot path { fill: rgb(226 56 44 / 0.22); stroke: var(--red); stroke-width: 3; stroke-linejoin: round; }
+#slot .halo { fill: none; stroke: #fff; stroke-width: 8; }
+#no-scene { max-width: 46ch; padding: 24px; }
+#admire { position: absolute; right: 14px; bottom: 14px; }
+
+.admiring main { display: block; padding: 0; }
+.admiring #words { display: none; }
+.admiring #view { height: 100%; border: 0; border-radius: 0; }
+
+@media (max-width: 860px) {
+  body:not(.admiring) main { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 16px; height: auto; padding: 16px; }
+  #view { flex: none; height: 44dvh; min-height: 260px; }
+  .admiring #view { height: 100dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bricks svg { transition: none; }
+}

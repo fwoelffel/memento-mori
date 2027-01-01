@@ -1,0 +1,390 @@
+import { layBricks } from "./bricks.ts";
+import { birthProblem, CATEGORIES, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
+import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
+import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
+import { isLanguage, WORDS, type Language } from "./words.ts";
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// Three shades of each colour, so that neighbours can be told apart: plain, light, dark.
+const COLORS: Record<Category, string[]> = {
+  family: ["#e2382c", "#f2594a", "#c92c22"],
+  love: ["#f08fb4", "#f9aecb", "#e5719c"],
+  studies: ["#ffd02e", "#ffdf66", "#fbbd14"],
+  work: ["#3d6fd6", "#5d8cea", "#2f5cbd"],
+  travel: ["#1b9a59", "#35b874", "#128049"],
+  other: ["#f58a1f", "#ffa64a", "#e27610"],
+};
+const rgb = (hex: string): Color => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as unknown as Color;
+const SHADES = Object.fromEntries(Object.entries(COLORS).map(([category, shades]) => [category, shades.map(rgb)])) as Record<Category, Color[]>;
+const WHITES = ["#ffffff", "#f3f9fc", "#e9f3f8"].map(rgb);
+const [SKY, PLATE, STUD] = ["#8ed0f2", "#bfe6f8", "#cbecfa"].map(rgb);
+
+// ---------- What is kept in the browser
+const LIFE = "memento-mori";
+const LANGUAGE = "memento-mori:language";
+const UNREADABLE = "memento-mori:unreadable";
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null; // storage is blocked: saving will say so
+  }
+}
+function write(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const chosen = read(LANGUAGE);
+let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
+let words = WORDS[language];
+let life: Life | null = null;
+let before: Life | null = null; // what "Undo" goes back to
+let week = 0;
+let last: Category = CATEGORIES[0];
+let fixing = false; // the birth date is being corrected
+let admiring = false;
+let fallen: { moment: Moment; start: number } | null = null; // the last brick placed
+
+const thisWeek = ({ birth }: Life) => Math.min(weekOf(birth, today()), WEEKS - 1);
+
+function open() {
+  const saved = read(LIFE);
+  life = saved === null ? null : parseLife(saved);
+  before = null;
+  if (life) week = thisWeek(life);
+  else if (saved !== null) {
+    write(UNREADABLE, saved);
+    say(words.unreadable);
+  }
+}
+
+/** Every change goes through here: saved, said, and ready to be undone. */
+function change(next: Life, message: string) {
+  before = life;
+  life = next;
+  say(write(LIFE, JSON.stringify(next)) ? message : words.notSaved);
+}
+
+function say(message: string) {
+  $("message").textContent = message;
+}
+
+// ---------- The words
+function brick(category: Category): string {
+  const [plain, light, dark] = COLORS[category];
+  const point = (x: number, y: number, z: number) => [(x - z) * 9.5, (x + z) * 5.5 - y * 11];
+  const face = (color: string, ...points: number[][]) => `<path fill="${color}" d="M${points.map(([x, y, z]) => point(x, y, z).join(" ")).join("L")}Z"/>`;
+  const studs = [0, 1, 2, 3, 4, 5].map((k) => {
+    const [x, y] = point((k % 3) + 0.5, 1.25, Math.floor(k / 3) + 0.5);
+    return `<path fill="${plain}" d="M${x - 4} ${y - 3}v3a4 2.3 0 0 0 8 0v-3z"/><ellipse cx="${x}" cy="${y - 3}" rx="4" ry="2.3" fill="${light}"/>`;
+  });
+  return `<svg viewBox="-21 -20 52 50" aria-hidden="true"><g stroke="#16242e" stroke-width="1.5" stroke-linejoin="round">
+    ${face(plain, [0, 0, 2], [3, 0, 2], [3, 1.25, 2], [0, 1.25, 2])}${face(dark, [3, 0, 0], [3, 0, 2], [3, 1.25, 2], [3, 1.25, 0])}
+    ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g></svg>`;
+}
+
+const momentName = ({ text, category }: Moment) => text || words.categories[category];
+
+function momentLine(moment: Moment): HTMLLIElement {
+  const line = document.createElement("li");
+  line.innerHTML = `${brick(moment.category)}<span></span><button type="button" class="icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>`;
+  const text = line.querySelector("span")!;
+  if (moment.text) text.append(Object.assign(document.createElement("b"), { textContent: moment.text }));
+  text.append(words.categories[moment.category]);
+  const remove = line.querySelector("button")!;
+  remove.ariaLabel = words.remove(momentName(moment));
+  remove.addEventListener("click", () => {
+    if (!life) return;
+    change({ ...life, moments: life.moments.filter((other) => other !== moment) }, words.removed(momentName(moment)));
+    render();
+    $("undo").focus();
+  });
+  return line;
+}
+
+/** Writes the page again from the life and the chosen week, and lays the bricks. */
+function render() {
+  const now = today();
+  const setup = !life || fixing;
+  document.documentElement.lang = language;
+  for (const element of document.querySelectorAll<HTMLElement>("[data-t]")) element.textContent = words[element.dataset.t as "title"];
+  document.title = words.title;
+  $("language").textContent = language === "fr" ? "English" : "Français";
+  $("language").lang = language === "fr" ? "en" : "fr";
+  $("setup").hidden = !setup;
+  $("building").hidden = setup;
+  $("moments").hidden = setup;
+  $("cancel").hidden = !fixing;
+  $("fix-birth").hidden = setup;
+  $("undo").hidden = !before || setup;
+  $("admire").hidden = setup || !scene;
+  $("admire").textContent = admiring ? words.back : words.admire;
+  $("view").classList.toggle("ready", !setup);
+  document.body.classList.toggle("admiring", admiring);
+  $("lead").textContent = life ? words.lived(Math.min(weekOf(life.birth, now), WEEKS)) : words.intro;
+  $<HTMLInputElement>("birth").max = toIso(now);
+  if (life) {
+    const { birth, moments } = life;
+    const [start, end] = weekSpan(birth, week);
+    const here = thisWeek(life);
+    $("address").textContent = words.address(Math.floor(week / ROW), (week % ROW) + 1);
+    $("dates").textContent = new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).formatRange(start * 864e5, end * 864e5);
+    const inWeek = moments.filter((moment) => weeksOf(birth, moment)[0] <= week && week <= weeksOf(birth, moment)[1]);
+    $("moments").replaceChildren(...inWeek.map(momentLine));
+    $<HTMLButtonElement>("previous").disabled = week === 0;
+    $<HTMLButtonElement>("next").disabled = week === WEEKS - 1;
+    $("this-week").hidden = week === here;
+    const day = $<HTMLInputElement>("day");
+    if (day.min !== birth) {
+      // Only then: setting them cuts short a date being typed.
+      day.min = birth;
+      day.max = toIso(weekSpan(birth, WEEKS - 1)[1]);
+    }
+    const shown = toDay(day.value);
+    if (!(start <= shown && shown <= end)) day.value = toIso(start);
+    $<HTMLInputElement>("text").placeholder = week < here ? words.past : week > here ? words.future : words.present;
+  }
+  $("hint").textContent = words.hint(words.categories[last]);
+  for (const [k, button] of [...$("bricks").children].entries()) {
+    button.lastChild!.textContent = words.categories[CATEGORIES[k]];
+    button.classList.toggle("last", CATEGORIES[k] === last);
+  }
+  build(now);
+}
+
+// ---------- The bricks
+const view = $("view");
+const canvas = $<HTMLCanvasElement>("scene");
+const slot = document.querySelectorAll("#slot path");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const clock = () => performance.now() / 1000;
+const DROP = 6;
+let scene: Scene | null = null;
+let heights: number[] = Array<number>(WEEKS).fill(0);
+
+function start() {
+  try {
+    scene = createScene(canvas);
+    scene.resize(view.clientWidth, view.clientHeight);
+  } catch (error) {
+    console.error(error);
+    $("no-scene").hidden = false;
+  }
+}
+
+function build(now: number) {
+  const box = { depth: 1, studs: true, glass: false, start: 0, drop: 0 };
+  const boxes: Box[] = [{ ...box, x: -0.7, y: -1, z: -0.7, length: ROW + 1.4, height: 1, depth: YEARS + 1.4, color: PLATE, studs: false }];
+  for (let row = 0; row < YEARS; row++) boxes.push({ ...box, x: 0, y: 0, z: row, length: ROW, height: 0, color: STUD });
+  if (life) {
+    const laid = layBricks(life, now);
+    heights = laid.heights;
+    for (const { week: at, length, y, height, moment, future } of laid.bricks) {
+      const [x, z] = [at % ROW, Math.floor(at / ROW)];
+      const color = moment ? SHADES[moment.category][Math.round(at + y) % 3] : WHITES[(z * 7 + x) % 3];
+      const falls = fallen && moment === fallen.moment && !calm.matches ? { start: fallen.start, drop: DROP } : {};
+      boxes.push({ ...box, x, y, z, length, height, color, glass: future ?? false, ...falls });
+    }
+  }
+  scene?.set(boxes);
+  wake();
+}
+
+let camera: Camera | null = null;
+/** Where the camera goes: the whole plate to admire it, the chosen week to build. */
+function aim(): Camera {
+  const [width, height] = [view.clientWidth, view.clientHeight];
+  if (!life || admiring) {
+    const pitch = Math.atan(Math.SQRT1_2); // true isometric
+    const diagonal = (ROW + YEARS + 3) * Math.SQRT1_2;
+    const zoom = Math.min((width * 0.94) / diagonal, (height * 0.9) / (diagonal * Math.sin(pitch) + 5));
+    return { x: ROW / 2, z: YEARS / 2, zoom, yaw: Math.PI / 4, pitch };
+  }
+  return { x: (week % ROW) + 0.5, z: Math.floor(week / ROW) + 0.5, zoom: Math.min(27, Math.max(16, height / 24)), yaw: 0.5, pitch: 0.7 };
+}
+
+let asked = 0;
+let drawn = 0;
+function wake() {
+  asked ||= requestAnimationFrame(frame);
+}
+function frame() {
+  asked = 0;
+  if (!scene) return;
+  const time = clock();
+  const goal = aim();
+  const share = calm.matches || !camera ? 1 : 1 - Math.exp(-Math.min(0.05, time - drawn) * 5.5);
+  drawn = time;
+  const from = camera ?? goal;
+  const glide = (key: keyof Camera) => (Math.abs(goal[key] - from[key]) < 0.002 ? goal[key] : from[key] + (goal[key] - from[key]) * share);
+  camera = { x: glide("x"), z: glide("z"), zoom: glide("zoom"), yaw: glide("yaw"), pitch: glide("pitch") };
+  const landing = fallen && !calm.matches ? fallen.start + fallTime(DROP) : -9;
+  const at = fallen && life ? weeksOf(life.birth, fallen.moment)[0] : 0;
+  scene.render(camera, time, { x: (at % ROW) + 0.5, z: Math.floor(at / ROW) + 0.5, time: landing }, SKY);
+  drawSlot(scene, camera);
+  const settled = (Object.keys(goal) as (keyof Camera)[]).every((key) => camera?.[key] === goal[key]);
+  if (!settled || time < landing + 2) wake();
+}
+
+/** The red slot of the chosen week. */
+function drawSlot(from: Scene, seen: Camera) {
+  let line = "";
+  if (life && !admiring && !fixing) {
+    const [x, z] = [week % ROW, Math.floor(week / ROW)];
+    const corners = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]];
+    line = `M${corners.map(([a, b]) => from.project(seen, a, heights[week], b).join(" ")).join("L")}Z`;
+  }
+  for (const path of slot) path.setAttribute("d", line);
+}
+
+/** The week seen at a point of the view: going down from the highest brick, the first one met. */
+function weekAt(px: number, py: number): number | null {
+  if (!scene || !camera) return null;
+  for (let y = Math.max(...heights); y >= 0; y -= 0.1) {
+    const [x, z] = scene.unproject(camera, px, py, y).map(Math.floor);
+    const at = z * ROW + x;
+    if (x >= 0 && x < ROW && z >= 0 && z < YEARS && heights[at] >= y - 0.1) return at;
+  }
+  return null;
+}
+
+// ---------- What the person does
+function select(next: number) {
+  week = Math.min(WEEKS - 1, Math.max(0, next));
+  say("");
+  before = null;
+  render();
+}
+
+function place(category: Category) {
+  if (!life) return;
+  const field = $<HTMLInputElement>("text");
+  const [first, end] = weekSpan(life.birth, week);
+  const moment: Moment = { text: field.value.trim(), start: toIso(first), end: toIso(end), category };
+  last = category;
+  fallen = { moment, start: clock() };
+  change({ ...life, moments: [...life.moments, moment] }, words.placed(momentName(moment)));
+  field.value = "";
+  render();
+}
+
+for (const category of CATEGORIES) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.innerHTML = `${brick(category)}<span></span>`;
+  button.addEventListener("click", () => place(category));
+  $("bricks").append(button);
+}
+$<HTMLInputElement>("text").maxLength = TEXT_MAX;
+$("place").addEventListener("submit", (event) => {
+  event.preventDefault();
+  place(last);
+});
+
+$("setup").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = $<HTMLInputElement>("birth");
+  const problem = birthProblem(field.value, today(), life?.moments);
+  const errors = { missing: words.birthMissing, future: words.birthFuture, tooOld: words.birthTooOld, moments: words.birthMoments };
+  $("birth-error").textContent = problem ? errors[problem] : "";
+  field.ariaInvalid = String(problem !== null);
+  if (problem) return field.focus();
+  fixing = false;
+  change({ birth: field.value, moments: life?.moments ?? [] }, "");
+  before = null;
+  week = thisWeek(life!);
+  render();
+  $("text").focus();
+});
+$("fix-birth").addEventListener("click", () => {
+  fixing = true;
+  $<HTMLInputElement>("birth").value = life?.birth ?? "";
+  render();
+  $("birth").focus();
+});
+$("cancel").addEventListener("click", () => {
+  fixing = false;
+  $("birth-error").textContent = "";
+  $<HTMLInputElement>("birth").ariaInvalid = "false";
+  render();
+  $("fix-birth").focus();
+});
+
+$("previous").addEventListener("click", () => select(week - 1));
+$("next").addEventListener("click", () => select(week + 1));
+$("this-week").addEventListener("click", () => {
+  if (life) select(thisWeek(life));
+  $("address").focus();
+});
+const day = $<HTMLInputElement>("day");
+// A year being typed goes through dates that are off the plate: only leaving the field says so.
+day.addEventListener("change", () => {
+  if (life && day.value && day.validity.valid) select(weekOf(life.birth, toDay(day.value)));
+});
+day.addEventListener("blur", () => {
+  if (day.value && day.validity.valid) return;
+  day.value = "";
+  render();
+  say(words.offPlate);
+});
+
+$("undo").addEventListener("click", () => {
+  if (!before) return;
+  change(before, "");
+  before = null;
+  render();
+  $("address").focus();
+});
+$("admire").addEventListener("click", () => {
+  admiring = !admiring;
+  render();
+});
+view.addEventListener("click", (event) => {
+  if (!life || fixing || (event.target as Element).closest("button")) return;
+  const box = canvas.getBoundingClientRect();
+  const at = weekAt(event.clientX - box.left, event.clientY - box.top);
+  if (at === null) return;
+  admiring = false;
+  select(at);
+});
+$("language").addEventListener("click", () => {
+  language = language === "fr" ? "en" : "fr";
+  words = WORDS[language];
+  write(LANGUAGE, language);
+  say("");
+  $("birth-error").textContent = "";
+  render();
+});
+
+// Another tab changed the life: this one must not write over it.
+addEventListener("storage", (event) => {
+  if (event.key !== LIFE && event.key !== null) return;
+  open();
+  render();
+});
+// A phone takes the graphics away from a page left in the background.
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  scene = null;
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  start();
+  render();
+});
+calm.addEventListener("change", wake);
+new ResizeObserver(() => {
+  scene?.resize(view.clientWidth, view.clientHeight); // it empties the canvas: draw at once
+  cancelAnimationFrame(asked);
+  frame();
+}).observe(view);
+
+open();
+start();
+render();

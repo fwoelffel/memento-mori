@@ -1,0 +1,47 @@
+import { isDate, toDay, weekOf, WEEKS } from "./weeks.ts";
+
+export const CATEGORIES = ["family", "love", "studies", "work", "travel", "other"] as const;
+export type Category = (typeof CATEGORIES)[number];
+/** `start` and `end` are its first and last day: a moment keeps its dates when the birth date is corrected. */
+export type Moment = { text: string; start: string; end: string; category: Category };
+export type Life = { birth: string; moments: Moment[] };
+
+export const TEXT_MAX = 80;
+
+/** First and last week of a moment. */
+export const weeksOf = (birth: string, { start, end }: Moment): [number, number] => [weekOf(birth, toDay(start)), weekOf(birth, toDay(end))];
+
+/** What keeps a birth date from being used, or null. */
+export function birthProblem(birth: string, today: number, moments: Moment[] = []): "missing" | "future" | "tooOld" | "moments" | null {
+  if (!isDate(birth)) return "missing";
+  if (toDay(birth) > today) return "future";
+  if (weekOf(birth, today) >= WEEKS) return "tooOld";
+  const fits = (moment: Moment) => weeksOf(birth, moment)[0] >= 0 && weeksOf(birth, moment)[1] < WEEKS;
+  return moments.every(fits) ? null : "moments";
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
+const isDay = (value: unknown): value is string => typeof value === "string" && isDate(value);
+
+function isMoment(value: unknown): value is Moment {
+  return (
+    isObject(value) &&
+    typeof value.text === "string" &&
+    isDay(value.start) &&
+    isDay(value.end) &&
+    value.start <= value.end &&
+    CATEGORIES.some((category) => category === value.category)
+  );
+}
+
+/** Reads a saved life. All or nothing: a moment that cannot be read must not vanish in silence. */
+export function parseLife(json: string): Life | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (!isObject(value) || !isDay(value.birth) || !Array.isArray(value.moments) || !value.moments.every(isMoment)) return null;
+  return { birth: value.birth, moments: value.moments };
+}

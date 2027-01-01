@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#8ed0f2" />
+    <meta name="description" content="Build your life in weeks: a week is a stud, a moment is a brick" />
+    <title>Memento Mori</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <div id="words">
+        <header>
+          <h1 data-t="title"></h1>
+          <p id="lead"></p>
+        </header>
+
+        <form id="setup" novalidate hidden>
+          <label for="birth" data-t="birth"></label>
+          <input type="date" id="birth" autocomplete="bday" required aria-describedby="birth-error" />
+          <p class="error" id="birth-error" role="alert"></p>
+          <div class="row">
+            <button class="solid" data-t="build"></button>
+            <button type="button" class="link" id="cancel" data-t="cancel"></button>
+          </div>
+        </form>
+
+        <div id="building" hidden>
+          <section id="week" class="card" aria-labelledby="address">
+            <div class="row">
+              <h2 id="address" tabindex="-1" aria-live="polite"></h2>
+              <button type="button" class="icon" id="previous">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" /></svg>
+                <span class="sr" data-t="previous"></span>
+              </button>
+              <button type="button" class="icon" id="next">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" /></svg>
+                <span class="sr" data-t="next"></span>
+              </button>
+            </div>
+            <p id="dates"></p>
+            <div class="row">
+              <label for="day" data-t="goTo"></label>
+              <input type="date" id="day" />
+            </div>
+            <button type="button" class="link" id="this-week" data-t="thisWeek"></button>
+          </section>
+
+          <form id="place" autocomplete="off">
+            <label class="sr" for="text" data-t="moment"></label>
+            <input type="text" id="text" enterkeyhint="done" aria-describedby="hint" />
+            <p id="hint"></p>
+            <div id="bricks"></div>
+          </form>
+        </div>
+
+        <div id="said" class="row">
+          <p role="status" id="message"></p>
+          <button type="button" class="link" id="undo" data-t="undo" hidden></button>
+        </div>
+        <ul id="moments" role="list" aria-labelledby="address"></ul>
+
+        <footer>
+          <p data-t="private"></p>
+          <button type="button" class="link" id="fix-birth" data-t="fixBirth"></button>
+          <button type="button" class="link" id="language"></button>
+        </footer>
+      </div>
+
+      <div id="view">
+        <canvas id="scene" aria-hidden="true"></canvas>
+        <svg id="slot" aria-hidden="true"><path class="halo" /><path /></svg>
+        <p id="no-scene" data-t="noScene" hidden></p>
+        <button type="button" class="solid" id="admire"></button>
+      </div>
+    </main>
+  </body>
+</html>
