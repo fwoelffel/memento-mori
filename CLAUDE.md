@@ -3,12 +3,15 @@
 A life in weeks, built in 3D bricks: a week is a stud, a moment is a brick. What it is and is not: `PRODUCT.md`.
 
 ## Stack
-Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency, no server, no account, no environment variable.
+Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency, no account, no environment variable. Two modes, chosen at build time:
+- **browser** (default): the site alone, the life stays in the browser;
+- **server** (`--mode server`, Docker image): a small Node server without dependencies keeps the life in `life.json`.
 
 ## Architecture
 - `src/weeks.ts`: the rules of the calendar. Days and weeks are plain numbers, without time zone.
 - `src/life.ts`: what a life and a moment are, what makes a date of birth usable, and how a life is written and read. The browser and the exported file hold the same text.
-- `src/store.ts`: where a life is kept, behind one interface: in the browser, or nowhere for a life opened by its address.
+- `src/store.ts`: where a life is kept, behind one interface: in the browser, on one's own server, or nowhere for a life opened by its address.
+- `src/server/`: the server, which gives the app and `/api/life`. Node runs its TypeScript as it is. The page does not import it; it reuses `life.ts`.
 - `src/bricks.ts`: which bricks a life makes and how they stack. It knows neither colours nor the screen.
 - `src/scene.ts`: draws boxes and studs, with their shadows, their fall and the jump of the bricks around. It knows nothing of weeks.
 - `src/words.ts`: every text, in English and in French. A text of `index.html` is named by its `data-t`.
@@ -25,6 +28,8 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 - `npm run dev`
 - `npm run check`: lint, types and tests, as in CI
 - `npm run build`: writes `dist/`, which the CI publishes from `main` to https://memento-mori.fwoelffel.me (GitHub Pages)
+- `npm run build:server && npm start`: the server mode, on port 8080, with its life in `data/` (create the folder first)
+- `docker build .`: the image, which the CI checks and publishes from `main` to `ghcr.io/fwoelffel/memento-mori` (`docs/hosting.md`)
 - `tools/github.sh`: applies the GitHub settings again, after a change to `.github/ruleset.json` or once the repository is public
 
 The CI only knows `npm run check`, `npm run build` and `dist/`: keep these three names, whatever the stack. `.github/ruleset.json` names the jobs that must pass before a merge: a job added to `ci.yml` is not required until it is there, and a job renamed in one place only blocks every pull request.
@@ -41,3 +46,6 @@ One line each, with its date and its reason: `- YYYY-MM-DD · This rather than t
 - 2027-01-02 · A moment keeps its dates rather than the number of its week: correcting the date of birth does not move it.
 - 2027-01-02 · A saved life is read whole or refused, and the unreadable copy is set aside: a moment must not vanish in silence.
 - 2027-01-02 · No real date or moment of anybody in the code, the tests, the pictures or the history: the repository is meant to be public.
+- 2027-01-02 · An optional personal server, which only keeps one file: the same life on every device, without an account or a database.
+- 2027-01-02 · Node runs the TypeScript of the server directly rather than a second build: one thing less to build and to publish.
+- 2027-01-02 · The CI builds the image in `check` rather than in a job of its own: the ruleset has nothing more to require.

@@ -39,6 +39,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - Show a moment to come as a see-through brick.
 - Take a brick out. Placing and taking out can be undone until another week is chosen.
 - Admire the whole plate, in isometric view.
+- Keep the life in the browser or, chosen at installation, in a file on one's own server, the same on every device. A change made elsewhere in the meantime is never written over: the last one made here is refused, and the page says so.
 - Open a life by its address, such as the invented one of the demo, without touching the one that is kept. Things can be tried out in it, and nothing is kept; the page says so from the start.
 - Correct the date of birth: the moments keep their dates.
 - Export the life to a file, and import one. A file that is not a life, or has a part that cannot be read, is refused as a whole. Replacing a life asks first, and can be undone.
@@ -49,7 +50,9 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - No limit to the number of moments: one a week goes past any small limit within a year.
 
 **Current state, not final**
-- The life is only kept in the browser, which can erase it: exporting it is up to the person, and nothing reminds them. Two devices only share a life through its file.
+- A browser can erase the life it keeps: exporting it is up to the person, and nothing reminds them.
+- The server has no login: it is made for a private network.
+- A change the server refuses must be made again by hand.
 - A moment lasts one week and is one brick high. It should have a start and an end, and be 1 to 3 bricks high.
 - A moment cannot be edited: it is taken out and placed again.
 - The plate holds 90 years. Their number should be chosen, from 1 to 120.

@@ -1,7 +1,7 @@
 import { layBricks } from "./bricks.ts";
 import { birthProblem, CATEGORIES, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
 import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
-import { browserStore, linkStore, read, write } from "./store.ts";
+import { browserStore, linkStore, read, serverStore, write, type Problem } from "./store.ts";
 import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
 import { isLanguage, WORDS, type Language } from "./words.ts";
 
@@ -23,7 +23,9 @@ const [SKY, PLATE, STUD] = ["#8ed0f2", "#bfe6f8", "#cbecfa"].map(rgb);
 
 // ?life=<path or address> shows the life of that file, and never touches the one that is kept.
 const link = new URLSearchParams(location.search).get("life");
-const store = link ? linkStore(link) : browserStore();
+// Chosen when the app is built: "--mode server" keeps the life on the server that gives the page.
+const isServed = import.meta.env.MODE === "server";
+const store = link ? linkStore(link) : isServed ? serverStore() : browserStore();
 const DEMO = "demo-life.json";
 const LANGUAGE = "memento-mori:language";
 
@@ -31,6 +33,7 @@ const chosen = read(LANGUAGE);
 let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
 let words = WORDS[language];
 let life: Life | null = null;
+let problem: Problem | undefined;
 let before: Life | null = null; // what "Undo" goes back to
 let week = 0;
 let last: Category = CATEGORIES[0];
@@ -42,19 +45,24 @@ const thisWeek = ({ birth }: Life) => Math.min(weekOf(birth, today()), WEEKS - 1
 
 async function open() {
   const loaded = await store.load();
-  life = loaded.life;
-  before = null;
-  if (life) week = thisWeek(life);
+  if (!loaded) return;
+  if (loaded.life && !life) week = thisWeek(loaded.life);
   if (loaded.problem) say(words[loaded.problem]);
+  else if (problem) say("");
+  ({ life, problem } = loaded);
+  before = null;
   render();
 }
 
 /** Every change goes through here: shown, said, kept, and ready to be undone. */
-function change(next: Life, message: string) {
+async function change(next: Life, message: string) {
   before = life;
   life = next;
   say(message);
-  void store.save(next).then((isKept) => isKept || say(words.notSaved));
+  const trouble = await store.save(next);
+  if (!trouble) return;
+  if (trouble !== "notSaved") await open(); // back to what the server has
+  say(words[trouble]);
 }
 
 function say(message: string) {
@@ -87,7 +95,7 @@ function momentLine(moment: Moment): HTMLLIElement {
   remove.ariaLabel = words.remove(momentName(moment));
   remove.addEventListener("click", () => {
     if (!life) return;
-    change({ ...life, moments: life.moments.filter((other) => other !== moment) }, words.removed(momentName(moment)));
+    void change({ ...life, moments: life.moments.filter((other) => other !== moment) }, words.removed(momentName(moment)));
     render();
     $("undo").focus();
   });
@@ -103,7 +111,8 @@ function render() {
   document.title = words.title;
   $("language").textContent = language === "fr" ? "English" : "Français";
   $("language").lang = language === "fr" ? "en" : "fr";
-  $("setup").hidden = !setup || !!link;
+  const isShut = !life && (!!link || problem === "offline"); // nothing to show, and nothing to start
+  $("setup").hidden = !setup || isShut;
   $("building").hidden = setup;
   $("moments").hidden = setup;
   $("cancel").hidden = !fixing;
@@ -112,8 +121,9 @@ function render() {
   $("shared").hidden = !link || !life;
   $("shared").textContent = link === DEMO ? words.demo : words.shared;
   $("private").hidden = !!link;
+  if (isServed) $("private").textContent = words.onServer;
   $("export").hidden = setup;
-  $("import").hidden = fixing || !!link;
+  $("import").hidden = fixing || !!link || isShut;
   $("undo").hidden = !before || setup;
   $("admire").hidden = setup || !scene;
   $("admire").textContent = admiring ? words.back : words.admire;
@@ -261,7 +271,7 @@ function place(category: Category) {
   const moment: Moment = { text: field.value.trim(), start: toIso(first), end: toIso(end), category };
   last = category;
   fallen = { moment, start: clock() };
-  change({ ...life, moments: [...life.moments, moment] }, words.placed(momentName(moment)));
+  void change({ ...life, moments: [...life.moments, moment] }, words.placed(momentName(moment)));
   field.value = "";
   render();
 }
@@ -288,7 +298,7 @@ $("setup").addEventListener("submit", (event) => {
   field.ariaInvalid = String(problem !== null);
   if (problem) return field.focus();
   fixing = false;
-  change({ birth: field.value, moments: life?.moments ?? [] }, "");
+  void change({ birth: field.value, moments: life?.moments ?? [] }, "");
   before = null;
   week = thisWeek(life!);
   render();
@@ -328,7 +338,7 @@ day.addEventListener("blur", () => {
 
 $("undo").addEventListener("click", () => {
   if (!before) return;
-  change(before, "");
+  void change(before, "");
   before = null;
   render();
   $("address").focus();
@@ -369,7 +379,7 @@ const dialog = $<HTMLDialogElement>("replace");
 let picked: Life | null = null;
 
 function bringIn(next: Life) {
-  change(next, words.imported);
+  void change(next, words.imported);
   week = thisWeek(next);
   fallen = null;
   render();

@@ -13,6 +13,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - run: docker build .
       - uses: actions/upload-pages-artifact@v5
         with: { path: dist }
   publish:
@@ -28,6 +29,22 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: publish
+  # The image that keeps a life on one's own server: docs/hosting.md.
+  image:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    concurrency: image
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          image="ghcr.io/$GITHUB_REPOSITORY"
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$image:latest" --tag "$image:$GITHUB_SHA" .
+          docker push --all-tags "$image"
   # Minor and patch updates merge on their own. GitHub does not let this token change a workflow, so actions wait for a person.
   automerge:
     needs: check

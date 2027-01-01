@@ -10,7 +10,9 @@
     "lint": "oxlint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "test": "node --test 'src/**/*.test.ts'",
-    "check": "npm run lint && npm run typecheck && npm run test"
+    "check": "npm run lint && npm run typecheck && npm run test",
+    "build:server": "vite build --mode server",
+    "start": "node src/server/main.ts data"
   },
   "engines": {
     "node": ">=26"
