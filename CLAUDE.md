@@ -7,19 +7,24 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 
 ## Architecture
 - `src/weeks.ts`: the rules of the calendar. Days and weeks are plain numbers, without time zone.
-- `src/life.ts`: what a life and a moment are, what makes a date of birth usable, and how a life is written and read. The browser and the exported file hold the same text. It does not know where it is saved.
+- `src/life.ts`: what a life and a moment are, what makes a date of birth usable, and how a life is written and read. The browser and the exported file hold the same text.
+- `src/store.ts`: where a life is kept, behind one interface: in the browser, or nowhere for a life opened by its address.
 - `src/bricks.ts`: which bricks a life makes and how they stack. It knows neither colours nor the screen.
 - `src/scene.ts`: draws boxes and studs, with their shadows, their fall and the jump of the bricks around. It knows nothing of weeks.
 - `src/words.ts`: every text, in English and in French. A text of `index.html` is named by its `data-t`.
-- `src/main.ts`: the page. It holds the state, saves it in `localStorage`, gives the bricks their colours, moves the camera and answers the person. `change()` is the only way to change a life.
+- `src/main.ts`: the page. It holds the state, gives the bricks their colours, moves the camera and answers the person. `change()` is the only way to change a life.
 - `public/fonts/`: the typeface and its licence, which is published with it.
+- `public/demo-life.json`: the invented life of the demo.
 
 `weeks.ts`, `life.ts` and `bricks.ts` do not touch the page: their tests run in Node.
+
+## URL parameter
+- `?life=<path or address>`: shows that file (the one of "Export") without touching the life that is kept: what is changed there is not kept. Another site must allow it to be read (CORS).
 
 ## Commands
 - `npm run dev`
 - `npm run check`: lint, types and tests, as in CI
-- `npm run build`: writes `dist/`, which the CI publishes from `main` to GitHub Pages
+- `npm run build`: writes `dist/`, which the CI publishes from `main` to https://memento-mori.fwoelffel.me (GitHub Pages)
 - `tools/github.sh`: applies the GitHub settings again, after a change to `.github/ruleset.json` or once the repository is public
 
 The CI only knows `npm run check`, `npm run build` and `dist/`: keep these three names, whatever the stack. `.github/ruleset.json` names the jobs that must pass before a merge: a job added to `ci.yml` is not required until it is there, and a job renamed in one place only blocks every pull request.

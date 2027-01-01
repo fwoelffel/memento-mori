@@ -39,6 +39,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - Show a moment to come as a see-through brick.
 - Take a brick out. Placing and taking out can be undone until another week is chosen.
 - Admire the whole plate, in isometric view.
+- Open a life by its address, such as the invented one of the demo, without touching the one that is kept. Things can be tried out in it, and nothing is kept; the page says so from the start.
 - Correct the date of birth: the moments keep their dates.
 - Export the life to a file, and import one. A file that is not a life, or has a part that cannot be read, is refused as a whole. Replacing a life asks first, and can be undone.
 
@@ -54,7 +55,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - The plate holds 90 years. Their number should be chosen, from 1 to 120.
 - Dates are not read in the text yet ("GR 20, June 2016").
 - On the plate, a category is told by its colour alone. It is in words beside the chosen week only.
-- Missing for now: the ages along the plate, turning and zooming the view, the sound of a brick, watching one's life being built again, an invented life as an example, and a picture (PNG) of the plate to keep.
+- Missing for now: the ages along the plate, turning and zooming the view, the sound of a brick, watching one's life being built again, and a picture (PNG) of the plate to keep.
 - The interface is in English and in French. It follows the browser until one is chosen.
 
 **Vocabulary**
