@@ -21,7 +21,7 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 | Empty date | `#3f5868` | the date of birth not yet given, in Safari and Chrome |
 | Ink, lighter | `#2b4352` | a solid button under the pointer |
 
-Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. `public/icon.svg` writes the ink and the three reds of Family again, and two pictures show the sky: `public/apple-touch-icon.png` and `public/share.png`. Change every copy together, and take the pictures again.
+Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. `public/icon.svg` and `docs/try-the-demo.svg` write the ink and the three reds of Family again. The pictures show them all: `public/apple-touch-icon.png`, `public/share.png` and those of the README in `docs/`. Change every copy together, and take the pictures again.
 
 A lived week is white in one of three tones, `#ffffff`, `#f3f9fc` or `#e9f3f8`, so that the field reads as many bricks.
 
