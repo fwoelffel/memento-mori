@@ -15,9 +15,10 @@ const life: Life = { ...empty, moments: [moment] };
 async function start(t: TestContext) {
   const folder = await mkdtemp(join(tmpdir(), "serve-"));
   await mkdir(join(folder, "data"));
-  await mkdir(join(folder, "dist/assets"), { recursive: true });
+  for (const name of ["assets", "fonts"]) await mkdir(join(folder, "dist", name), { recursive: true });
   await writeFile(join(folder, "dist/index.html"), "<h1>app</h1>");
   await writeFile(join(folder, "dist/assets/app-123.js"), "run()");
+  await writeFile(join(folder, "dist/fonts/font.woff2"), "font");
   const server = await serve({ dist: join(folder, "dist"), folder: join(folder, "data"), port: 0 });
   t.after(async () => {
     server.close();
@@ -124,7 +125,7 @@ test("the server gives the app, and nothing else", async (t) => {
   const page = await fetch(`${base}/?life=demo-life.json`);
   assert.equal(await page.text(), "<h1>app</h1>");
   assert.equal(page.headers.get("Content-Type"), "text/html; charset=utf-8");
-  assert.match((await fetch(`${base}/assets/app-123.js`)).headers.get("Cache-Control") ?? "", /immutable/);
+  for (const path of ["/assets/app-123.js", "/fonts/font.woff2"]) assert.match((await fetch(base + path)).headers.get("Cache-Control") ?? "", /immutable/, path);
   for (const path of ["/nowhere", "/..%2fdata/life.json", "//", "/%"]) assert.equal((await fetch(base + path)).status, 404, path);
   assert.equal((await fetch(base, { method: "POST" })).status, 405);
 });

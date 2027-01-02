@@ -23,7 +23,8 @@ async function readApp(dist: string) {
         const path = `/${relative(dist, join(parentPath, name)).split(sep).join("/")}`;
         const headers = {
           "Content-Type": TYPES[extname(name)] ?? "application/octet-stream",
-          "Cache-Control": path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
+          // Browsers never ask for these again: Vite names /assets/ after their content, and a font that changes needs a new name.
+          "Cache-Control": /^\/(assets|fonts)\//.test(path) ? "public, max-age=31536000, immutable" : "no-cache",
           "Content-Security-Policy": "frame-ancestors 'none'",
           "X-Content-Type-Options": "nosniff",
         };
