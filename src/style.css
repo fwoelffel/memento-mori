@@ -90,7 +90,7 @@ dialog p { margin-bottom: 14px; font-size: 1.125rem; }
 #list { width: 100%; }
 #list[open] { display: flex; flex-direction: column; }
 #entries { overflow-y: auto; overscroll-behavior: contain; margin: 4px -6px 0; padding: 0; list-style: none; }
-/* What is out of sight is not laid out, or thousands of moments take long to open. Only in Chromium, the one to know app-region: Firefox and Safari leave these moments without words for a screen reader. */
+/* What is out of sight is not laid out, or thousands of moments take long to open. Only in Chromium, the one to know app-region, which keeps their words when it sees a screen reader: Firefox and Safari do not. */
 @supports (-webkit-app-region: drag) {
   #entries li { content-visibility: auto; contain-intrinsic-height: auto 57px; }
 }
