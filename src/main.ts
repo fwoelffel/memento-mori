@@ -542,8 +542,13 @@ new ResizeObserver(([{ contentRect }]) => {
   $("slot").setAttribute("viewBox", `0 0 ${contentRect.width} ${contentRect.height}`); // on paper, the slot follows the size of the picture
   drawNow();
 }).observe(view);
-matchMedia("(min-resolution: 1.5dppx)").addEventListener("change", wake); // on a sharper screen, the view keeps its size
-addEventListener("beforeprint", drawNow);
+matchMedia("(min-resolution: 1.5dppx)").addEventListener("change", wake); // on a sharper screen, the view keeps its size. Between two screens on the same side of 1.5, the next gesture draws it again
+let scrolled = 0; // on paper the page is shorter: Chrome and Safari would leave it at the top
+addEventListener("beforeprint", () => {
+  scrolled = scrollY;
+  drawNow();
+});
+addEventListener("afterprint", () => requestAnimationFrame(() => scrollTo(0, scrolled))); // not at once: Firefox still holds the page of the paper
 
 start();
 say("");
