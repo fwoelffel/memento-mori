@@ -75,9 +75,9 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 
 #hint { margin-top: 10px; color: var(--dim); font-size: 1rem; }
 /* One blows on a word. */
-#categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; margin-top: 8px; }
+#categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.2rem), 1fr)); gap: 2px 10px; margin-top: 8px; }
 #categories button { min-height: 52px; font-size: 1.375rem; transition: color 0.25s, text-shadow 0.25s; }
-#categories .last span { box-shadow: 0 1.5px var(--ember); }
+#categories .last span { text-decoration: underline 2px var(--ember); text-underline-offset: 5px; }
 @media (hover: hover) { #categories button:hover { color: #ffd9a8; text-shadow: 0 0 18px rgb(255 120 30 / .75); } }
 #categories button:active { color: #fff4e0; text-shadow: 0 0 26px rgb(255 140 40); }
 
@@ -138,6 +138,7 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
   html { scroll-padding-block: calc(max(42svh, 280px) + 10px) 8px; }
 }
 #view:has(#no-scene:not([hidden])) { height: auto; }
+#view:has(#no-scene:not([hidden]))::after { display: none; }
 /* A phone held sideways: the words beside the fire again. */
 @media (min-width: 600px) and (max-width: 860px) and (max-height: 480px) {
   main { --covered: 46vw; display: flow-root; }

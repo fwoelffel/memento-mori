@@ -21,7 +21,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
   let camera: Camera | null = null;
   let [now, goal, front] = [0, WHITE, WHITE];
   let drawn = 0;
-  let sharp = Math.min(devicePixelRatio || 1, 2);
+  let sharp = 0; // pixels of the canvas for one of the page
   let slow = 0; // pictures in a row that came late
   over.innerHTML = `<g id="loop">${`<path d="${LOOP}" />`.repeat(2)}</g>${AGES.map((age) => `<text>${age}</text>`).join("")}`;
   const [loop, ...ages] = over.children;
@@ -130,6 +130,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
     resize(w, h) {
       if (paper.isConnected) return; // the size of the paper, not of the window
       [width, height, drawn] = [w, h, 0];
+      sharp ||= Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5); // fire is soft: more would only heat the computer
       covered = parseFloat(getComputedStyle(canvas).getPropertyValue("--covered")) || 0;
       fire.resize(w, h, sharp);
     },
