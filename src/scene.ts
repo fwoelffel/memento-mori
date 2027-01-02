@@ -1,7 +1,7 @@
 /** Draws bricks and studs in 3D with WebGL 2: one mesh for each, repeated, a shadow map and a camera without perspective. It knows nothing of weeks. */
 export type Color = readonly [number, number, number];
-/** One unit is a stud. `mark`: what is printed on it, from 1 to 5 a ring, a cross, a dot, a line and a bar (0: nothing). `start` and `drop`: when it falls, in seconds on the clock given to `render()`, and from how high (0: it is at rest). */
-export type Box = { x: number; y: number; z: number; length: number; height: number; depth: number; color: Color; mark: number; studs: boolean; glass: boolean; start: number; drop: number };
+/** One unit is a stud. `mark`: what is printed on it, from 1 to 5 a ring, a cross, a dot, a line and a bar (0: nothing). `drop`: how high it falls from (0: it is at rest), at the time 0 of `render()`. */
+export type Box = { x: number; y: number; z: number; length: number; height: number; depth: number; color: Color; mark: number; studs: boolean; glass: boolean; drop: number };
 /** `x`, `z`: the point of the plate in the middle of the view. `zoom`: pixels per stud. */
 export type Camera = { x: number; z: number; zoom: number; yaw: number; pitch: number };
 /** Where and when a brick lands: the bricks around it jump. */
@@ -19,15 +19,15 @@ layout(location=1) in vec3 aN;
 layout(location=2) in vec3 iPos;
 layout(location=3) in vec4 iSize; // length, height, depth, place of the stud along the length
 layout(location=4) in vec3 iCol;
-layout(location=5) in vec2 iAnim; // start, drop
+layout(location=5) in float iDrop;
 layout(location=6) in float iMark;
 uniform mat4 uVP; uniform float uTime, uStud; uniform vec3 uHit;
 out vec3 vN, vC, vW; out vec2 vUV; flat out vec2 vS; flat out float vMark;
 void main() {
-  float t = uTime - iAnim.x, fall = ${GRAVITY} * sqrt(iAnim.y / 4.5), lift = 0., squash = 1.;
-  if (iAnim.y > 0.) {
-    float k = clamp(t / fall, 0., 1.), u = t - fall;
-    lift = iAnim.y * (1. - k * k);
+  float fall = ${GRAVITY} * sqrt(iDrop / 4.5), lift = 0., squash = 1.;
+  if (iDrop > 0.) {
+    float k = clamp(uTime / fall, 0., 1.), u = uTime - fall;
+    lift = iDrop * (1. - k * k);
     if (u > 0. && u < .8) squash = 1. - .34 * exp(-9. * u) * cos(24. * u);
   }
   if (iPos.y >= 0. && iSize.y > 0.) { // bricks jump, the plate does not
@@ -138,7 +138,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const color = program(FRAGMENT);
   const depth = program(DEPTH);
 
-  const FLOATS = 13;
+  const FLOATS = 12;
   function batch(mesh: number[]) {
     const array = gl.createVertexArray();
     const instances = gl.createBuffer();
@@ -150,7 +150,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, k * 12);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-    for (const [k, size, offset] of [[2, 3, 0], [3, 4, 3], [4, 3, 7], [5, 2, 10], [6, 1, 12]]) {
+    for (const [k, size, offset] of [[2, 3, 0], [3, 4, 3], [4, 3, 7], [5, 1, 10], [6, 1, 11]]) {
       gl.enableVertexAttribArray(k);
       gl.vertexAttribPointer(k, size, gl.FLOAT, false, FLOATS * 4, offset * 4);
       gl.vertexAttribDivisor(k, 1);
@@ -202,7 +202,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     set(boxes: Box[]) {
       for (const [to, seeThrough] of [[solid, false], [glass, true]] as const) {
         const some = boxes.filter((box) => box.glass === seeThrough);
-        const row = (b: Box, stud: number) => [b.x, b.y, b.z, b.length, b.height, b.depth, stud, ...b.color, b.start, b.drop, b.mark];
+        const row = (b: Box, stud: number) => [b.x, b.y, b.z, b.length, b.height, b.depth, stud, ...b.color, b.drop, b.mark];
         to.boxes.set(some.filter((box) => box.height > 0).map((box) => row(box, 0)));
         to.studs.set(some.filter((box) => box.studs).flatMap((box) => Array.from({ length: box.length }, (_, k) => row(box, k + 0.5))));
       }
