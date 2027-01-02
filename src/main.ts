@@ -83,6 +83,7 @@ function brick(category: Category): string {
     ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g></svg>`;
 }
 
+const dateFormat = () => new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
 const momentName = ({ text, category }: Moment) => text || words.categories[category];
 
 function momentLine(moment: Moment): HTMLLIElement {
@@ -100,6 +101,24 @@ function momentLine(moment: Moment): HTMLLIElement {
     $("undo").focus();
   });
   return line;
+}
+
+/** A button for each moment, in date order, that leads to its week. */
+function momentEntries(moments: Moment[]): HTMLLIElement[] {
+  const format = dateFormat();
+  return moments.toSorted((a, b) => toDay(a.start) - toDay(b.start)).map((moment) => {
+    const entry = document.createElement("li");
+    entry.innerHTML = `<button type="button">${brick(moment.category)}<span></span></button>`;
+    const text = entry.querySelector("span")!;
+    if (moment.text) text.append(Object.assign(document.createElement("b"), { textContent: moment.text }));
+    text.append(`${words.categories[moment.category]}, ${format.formatRange(toDay(moment.start) * 864e5, toDay(moment.end) * 864e5)}`);
+    entry.firstElementChild!.addEventListener("click", () => {
+      list.close();
+      if (life) select(weeksOf(life.birth, moment)[0]);
+      $("address").focus();
+    });
+    return entry;
+  });
 }
 
 /** Writes the page again from the life and the chosen week, and lays the bricks. */
@@ -129,18 +148,25 @@ function render() {
   $("admire").textContent = admiring ? words.back : words.admire;
   $("view").classList.toggle("ready", !setup);
   document.body.classList.toggle("admiring", admiring);
-  $("lead").textContent = life ? words.lived(Math.min(weekOf(life.birth, now), WEEKS)) : words.intro;
+  const lived = life ? Math.min(weekOf(life.birth, now), WEEKS) : 0;
+  const count = life?.moments.length ?? 0;
+  $("lead").textContent = life ? words.lived(lived) : words.intro;
+  canvas.ariaLabel = words.plate(lived, count);
+  $("all").hidden = setup || !count;
+  $("all").textContent = `${words.all} (${count.toLocaleString(language)})`;
   $<HTMLInputElement>("birth").max = toIso(now);
   if (life) {
     const { birth, moments } = life;
     const [start, end] = weekSpan(birth, week);
     const here = thisWeek(life);
     $("address").textContent = words.address(Math.floor(week / ROW), (week % ROW) + 1);
-    $("dates").textContent = new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).formatRange(start * 864e5, end * 864e5);
+    $("dates").textContent = dateFormat().formatRange(start * 864e5, end * 864e5);
+    // Another week or another language: what was said of it is no longer true.
+    if (!$("heard").textContent.startsWith(`${$("address").textContent}. ${$("dates").textContent}`)) $("heard").textContent = "";
     const inWeek = moments.filter((moment) => weeksOf(birth, moment)[0] <= week && week <= weeksOf(birth, moment)[1]);
     $("moments").replaceChildren(...inWeek.map(momentLine));
-    $<HTMLButtonElement>("previous").disabled = week === 0;
-    $<HTMLButtonElement>("next").disabled = week === WEEKS - 1;
+    $("previous").ariaDisabled = String(week === 0);
+    $("next").ariaDisabled = String(week === WEEKS - 1);
     $("this-week").hidden = week === here;
     const day = $<HTMLInputElement>("day");
     if (day.min !== birth) {
@@ -258,10 +284,13 @@ function weekAt(px: number, py: number): number | null {
 
 // ---------- What the person does
 function select(next: number) {
-  week = Math.min(WEEKS - 1, Math.max(0, next));
+  if (next < 0 || next >= WEEKS) return;
+  week = next;
   say("");
   before = null;
   render();
+  // One sentence for screen readers, here only: placing a brick must not say the week again.
+  $("heard").textContent = [$("address"), $("dates"), ...$("moments").querySelectorAll<HTMLElement>("li > span")].map((element) => element.innerText).join(". ");
 }
 
 function place(category: Category) {
@@ -347,6 +376,9 @@ $("admire").addEventListener("click", () => {
   admiring = !admiring;
   render();
 });
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && admiring) $("admire").click();
+});
 view.addEventListener("click", (event) => {
   if (!life || fixing || (event.target as Element).closest("button")) return;
   const box = canvas.getBoundingClientRect();
@@ -354,6 +386,12 @@ view.addEventListener("click", (event) => {
   if (at === null) return;
   admiring = false;
   select(at);
+});
+const list = $<HTMLDialogElement>("list");
+$("all").addEventListener("click", () => {
+  if (!life) return;
+  $("entries").replaceChildren(...momentEntries(life.moments));
+  list.showModal();
 });
 $("language").addEventListener("click", () => {
   language = language === "fr" ? "en" : "fr";

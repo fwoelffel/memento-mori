@@ -33,7 +33,7 @@
         <div id="building" hidden>
           <section id="week" class="card" aria-labelledby="address">
             <div class="row">
-              <h2 id="address" tabindex="-1" aria-live="polite"></h2>
+              <h2 id="address" tabindex="-1"></h2>
               <button type="button" class="icon" id="previous">
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" /></svg>
                 <span class="sr" data-t="previous"></span>
@@ -44,6 +44,7 @@
               </button>
             </div>
             <p id="dates"></p>
+            <p class="sr" id="heard" aria-live="polite"></p>
             <div class="row">
               <label for="day" data-t="goTo"></label>
               <input type="date" id="day" />
@@ -68,6 +69,7 @@
         <footer>
           <p id="private" data-t="private"></p>
           <a class="link" id="mine" href="./" data-t="mine" hidden></a>
+          <button type="button" class="link" id="all"></button>
           <button type="button" class="link" id="export" data-t="export"></button>
           <button type="button" class="link" id="import" data-t="import"></button>
           <input type="file" id="file" accept=".json,application/json" hidden />
@@ -77,12 +79,20 @@
       </div>
 
       <div id="view">
-        <canvas id="scene" aria-hidden="true"></canvas>
+        <canvas id="scene" role="img"></canvas>
         <svg id="slot" aria-hidden="true"><path class="halo" /><path /></svg>
         <p id="no-scene" data-t="noScene" hidden></p>
         <button type="button" class="solid" id="admire"></button>
       </div>
     </main>
+
+    <dialog id="list" class="card" aria-labelledby="list-title">
+      <form method="dialog" class="row">
+        <h2 id="list-title" data-t="all"></h2>
+        <button class="link" data-t="close"></button>
+      </form>
+      <ul id="entries" role="list"></ul>
+    </dialog>
 
     <dialog id="replace" class="card" aria-labelledby="ask-replace">
       <form method="dialog">
