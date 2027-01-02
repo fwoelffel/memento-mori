@@ -58,14 +58,13 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - A moment cannot be edited: it is taken out and placed again.
 - The plate holds 90 years. Their number should be chosen, from 1 to 120.
 - Dates are not read in the text yet ("GR 20, June 2016").
-- On the plate, a category is told by its colour alone. It is in words beside the chosen week and in the list of moments.
 - Missing for now: the ages along the plate, turning and zooming the view, the sound of a brick, watching one's life being built again, and a picture (PNG) of the plate to keep.
 - The interface is in English and in French. It follows the browser until one is chosen.
 
 **Vocabulary**
 - **Plate**: the whole life, a row for each year. **Stud**: a week.
 - **Moment**: something to remember, or to look forward to. **Brick**: what shows it on the plate.
-- **Category**: family, love, studies, work, travel or other. Each has its colour.
+- **Category**: family, love, studies, work, travel or other. Each has its colour and its mark, printed on the brick: a ring, a cross, a dot, a line or a bar, and none for family.
 - **Lived**: a week that is over. Its brick is white.
 - **To place** a brick, **to take out** a brick, **to admire** the plate.
 
@@ -90,7 +89,7 @@ No testimonial, usage figure or outside signal: do not make any up.
 ## Accessibility & Inclusion
 
 - Everything can be done with the keyboard, with a focus that is always visible.
-- Nothing is told by colour alone. The plate does not keep to it yet: see "Current state".
+- Nothing is told by colour alone: a category also has its mark, on the six bricks to place as on the plate. In "Admire", where the marks may be too small to show, the list gives the category in words.
 - Nothing is told by the plate alone: the list gives every moment in words, even without WebGL 2, and the picture says how many weeks were lived and how many moments there are.
 - Changing week is said in one sentence: its age and number, its dates, its moments.
 - "Reduce motion" is respected, and zooming the page is never blocked.

@@ -1,7 +1,7 @@
 /** Draws bricks and studs in 3D with WebGL 2: one mesh for each, repeated, a shadow map and a camera without perspective. It knows nothing of weeks. */
 export type Color = readonly [number, number, number];
-/** One unit is a stud. `start` and `drop`: when it falls, in seconds, and from how high (0: it is at rest). */
-export type Box = { x: number; y: number; z: number; length: number; height: number; depth: number; color: Color; studs: boolean; glass: boolean; start: number; drop: number };
+/** One unit is a stud. `mark`: what is printed on it, from 1 to 5 a ring, a cross, a dot, a line and a bar (0: nothing). `start` and `drop`: when it falls, in seconds, and from how high (0: it is at rest). */
+export type Box = { x: number; y: number; z: number; length: number; height: number; depth: number; color: Color; mark: number; studs: boolean; glass: boolean; start: number; drop: number };
 /** `x`, `z`: the point of the plate in the middle of the view. `zoom`: pixels per stud. */
 export type Camera = { x: number; z: number; zoom: number; yaw: number; pitch: number };
 /** Where and when a brick lands: the bricks around it jump. */
@@ -20,8 +20,9 @@ layout(location=2) in vec3 iPos;
 layout(location=3) in vec4 iSize; // length, height, depth, place of the stud along the length
 layout(location=4) in vec3 iCol;
 layout(location=5) in vec2 iAnim; // start, drop
+layout(location=6) in float iMark;
 uniform mat4 uVP; uniform float uTime, uStud; uniform vec3 uHit;
-out vec3 vN, vC, vW; out vec2 vUV; flat out vec2 vS;
+out vec3 vN, vC, vW; out vec2 vUV; flat out vec2 vS; flat out float vMark;
 void main() {
   float t = uTime - iAnim.x, fall = ${GRAVITY} * sqrt(iAnim.y / 4.5), lift = 0., squash = 1.;
   if (iAnim.y > 0.) {
@@ -36,7 +37,7 @@ void main() {
   bool stud = uStud > .5;
   vec3 p = stud ? vec3(aV.x * .3 + iSize.w, aV.y * .2 + iSize.y * squash, aV.z * .3 + .5) : aV * vec3(iSize.x, iSize.y * squash, iSize.z);
   p += iPos; p.y += lift;
-  vN = aN; vC = iCol; vW = p;
+  vN = aN; vC = iCol; vW = p; vMark = iMark;
   vS = stud ? vec2(1.) : abs(aN.y) > .5 ? iSize.xz : abs(aN.x) > .5 ? iSize.zy : iSize.xy;
   vUV = stud ? aV.xz : (abs(aN.y) > .5 ? aV.xz : abs(aN.x) > .5 ? aV.zy : aV.xy) * vS;
   gl_Position = uVP * vec4(p, 1.);
@@ -44,7 +45,7 @@ void main() {
 
 const FRAGMENT = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
-in vec3 vN, vC, vW; in vec2 vUV; flat in vec2 vS;
+in vec3 vN, vC, vW; in vec2 vUV; flat in vec2 vS; flat in float vMark;
 uniform sampler2DShadow uShadow; uniform mat4 uLight; uniform vec3 uEye, uSun, uSide; uniform float uStud, uZoom, uAlpha, uTexel;
 out vec4 o;
 float lit(vec3 n) {
@@ -53,6 +54,7 @@ float lit(vec3 n) {
   for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) s += texture(uShadow, vec3(p.xy + vec2(x, y) * uTexel * 1.1, p.z - .0012));
   return s / 9.;
 }
+float pill(vec2 p) { return length(vec2(max(abs(p.x) - .19, 0.), p.y)) - .08; }
 void main() {
   vec3 n = normalize(vN), ink = vec3(.086, .141, .18);
   float l = lit(n), white = smoothstep(.3, .75, min(vC.r, min(vC.g, vC.b)));
@@ -67,7 +69,12 @@ void main() {
     vec2 w = max(fwidth(vUV), vec2(1e-4)), e = min(vUV, vS - vUV) / w;
     line = 1. - smoothstep(.5, 1.35, min(e.x, e.y));
   }
-  o = vec4(mix(c, ink, line * strength), mix(uAlpha, 1., line * strength));
+  // The mark is on the sides of a brick and on top of its studs. See-through, only in front: the other side shows through the next brick.
+  bool marked = vMark > .5 && (uStud > .5 ? n.y > .5 : n.z > .5 || (n.x > .5 && uAlpha > .99));
+  vec2 p = uStud > .5 ? vUV * .42 : vUV - vS * .5;
+  float r = length(p), d = vMark < 1.5 ? abs(r - .21) - .065 : vMark < 2.5 ? min(pill(p), pill(p.yx)) : vMark < 3.5 ? r - .16 : vMark < 4.5 ? pill(p) : pill(p.yx);
+  float soft = max(.5 * fwidth(d), 1e-4), drawn = max(line * strength, marked ? near * (1. - smoothstep(-soft, soft, d)) : 0.);
+  o = vec4(mix(c, ink, drawn), mix(uAlpha, 1., drawn));
 }`;
 
 const DEPTH = `#version 300 es
@@ -131,7 +138,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const color = program(FRAGMENT);
   const depth = program(DEPTH);
 
-  const FLOATS = 12;
+  const FLOATS = 13;
   function batch(mesh: number[]) {
     const array = gl.createVertexArray();
     const instances = gl.createBuffer();
@@ -143,7 +150,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       gl.vertexAttribPointer(k, 3, gl.FLOAT, false, 24, k * 12);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, instances);
-    for (const [k, size, offset] of [[2, 3, 0], [3, 4, 3], [4, 3, 7], [5, 2, 10]]) {
+    for (const [k, size, offset] of [[2, 3, 0], [3, 4, 3], [4, 3, 7], [5, 2, 10], [6, 1, 12]]) {
       gl.enableVertexAttribArray(k);
       gl.vertexAttribPointer(k, size, gl.FLOAT, false, FLOATS * 4, offset * 4);
       gl.vertexAttribDivisor(k, 1);
@@ -195,7 +202,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     set(boxes: Box[]) {
       for (const [to, seeThrough] of [[solid, false], [glass, true]] as const) {
         const some = boxes.filter((box) => box.glass === seeThrough);
-        const row = (b: Box, stud: number) => [b.x, b.y, b.z, b.length, b.height, b.depth, stud, ...b.color, b.start, b.drop];
+        const row = (b: Box, stud: number) => [b.x, b.y, b.z, b.length, b.height, b.depth, stud, ...b.color, b.start, b.drop, b.mark];
         to.boxes.set(some.filter((box) => box.height > 0).map((box) => row(box, 0)));
         to.studs.set(some.filter((box) => box.studs).flatMap((box) => Array.from({ length: box.length }, (_, k) => row(box, k + 0.5))));
       }

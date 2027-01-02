@@ -15,7 +15,7 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 - `src/bricks.ts`: which bricks a life makes and how they stack. It knows neither colours nor the screen.
 - `src/scene.ts`: draws boxes and studs, with their shadows, their fall and the jump of the bricks around. It knows nothing of weeks.
 - `src/words.ts`: every text, in English and in French. A text of `index.html` is named by its `data-t`.
-- `src/main.ts`: the page. It holds the state, gives the bricks their colours, moves the camera and answers the person. `change()` is the only way to change a life.
+- `src/main.ts`: the page. It holds the state, gives the bricks their colours and marks, moves the camera and answers the person. `change()` is the only way to change a life.
 - `public/fonts/`: the typeface and its licence, which is published with it.
 - `public/demo-life.json`: the invented life of the demo.
 
@@ -48,3 +48,4 @@ One line each, with its date and its reason: `- YYYY-MM-DD · This rather than t
 - 2027-01-02 · An optional personal server, which only keeps one file: the same life on every device, without an account or a database.
 - 2027-01-02 · Node runs the TypeScript of the server directly rather than a second build: one thing less to build and to publish.
 - 2027-01-02 · The CI builds the image with Docker's own actions, in a job of its own, and pushes that very image: what is published is what was checked.
+- 2027-01-02 · A mark in ink on the bricks rather than other colours: the mix of colours is the product. Family has none, since ink shows least on red in protanopia. The ring and the dot, the two closest marks, are on pink and blue, which red-green and blue-yellow colour blindness keep apart.
