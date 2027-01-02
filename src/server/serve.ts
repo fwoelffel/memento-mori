@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { createHash } from "node:crypto";
 import { access, constants, open, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
@@ -46,20 +47,20 @@ function lifeFile(folder: string) {
   const path = join(folder, "life.json");
   let last: Promise<unknown> = Promise.resolve();
 
-  /** An empty text, of version "none", when there is no life yet. */
+  /** An empty text, of version "none", when there is no life yet. What is not in UTF-8 is no life either: read all the same, its accents would be lost for good. */
   async function read() {
     try {
       const content = await readFile(path);
-      return { text: content.toString(), version: versionOf(content) };
+      return { content, text: isUtf8(content) ? content.toString() : "not in UTF-8", version: versionOf(content) };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-      return { text: "", version: "none" };
+      return { content: "", text: "", version: "none" };
     }
   }
   async function replace(text: string, from: string) {
     const old = await read();
     if (old.version !== from) return { isWritten: false, version: old.version };
-    if (old.text && !parseLife(old.text)) await writeFile(join(folder, "life.unreadable.json"), old.text);
+    if (old.text && !parseLife(old.text)) await writeFile(join(folder, "life.unreadable.json"), old.content);
     // A rename is all or nothing: a crash leaves the old life or the new one, never a mix.
     const file = await open(`${path}.tmp`, "w");
     try {

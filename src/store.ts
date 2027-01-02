@@ -1,4 +1,4 @@
-import { birthProblem, formatLife, parseLife, type Life } from "./life.ts";
+import { fits, formatLife, parseLife, type Life } from "./life.ts";
 import { today } from "./weeks.ts";
 
 /** `unopened`: the life of a link could not be read. `offline`: the server cannot be reached, and the life is the last one known. */
@@ -70,7 +70,7 @@ export const linkStore = (address: string, request = fetch): Store => ({
     try {
       const response = await request(address, { cache: "no-cache", signal: AbortSignal.timeout(10_000) });
       const life = response.ok ? parseLife(await response.text()) : null;
-      if (life && !birthProblem(life.birth, today(), life.moments)) return { life };
+      if (life && fits(life, today())) return { life };
     } catch {
       // the network, or a site that does not allow it
     }
@@ -83,8 +83,10 @@ export const linkStore = (address: string, request = fetch): Store => ({
 /** The life of one's own server, the same on every device. One request at a time, so that no answer is older than the one before. */
 export function serverStore(request = fetch): Store {
   let known: Life | null = null; // the last life the server had
-  let version: string | null = null; // of `known`; null: it must be read again
-  let line = 0; // goes up when the server turns out to have another life: what was built on the old one must not replace it
+  let version: string | null = null; // of `known`; null: it is no longer the one of the server
+  let line = 0; // goes up when the page must go back to the life of the server: what was built on the old one must not replace it
+  let changedAt = 0; // what `line` became when the life last turned out to be changed elsewhere
+  let isUnsure = false; // a change was refused or had no answer: what the server has may come from here
   let isOffline = false; // and it was said
   let last: Promise<unknown> = Promise.resolve();
   let retry: ReturnType<typeof setTimeout> | undefined;
@@ -114,31 +116,38 @@ export function serverStore(request = fetch): Store {
           if (tell) retry = setTimeout(tell, 5_000);
           if (isOffline) return null;
           isOffline = true;
-          version = null;
           line++;
           return { life: known, problem: "offline" };
         }
-        isOffline = false;
-        if (answer.version === version) return null;
-        version = answer.version;
+        const isSame = answer.version === version;
+        if (isSame && !isOffline && !isUnsure) return null;
         line++;
+        if (!isSame && !isUnsure) changedAt = line;
+        isOffline = isUnsure = false;
+        version = answer.version;
         known = parseLife(answer.text);
         return answer.text && !known ? { life: null, problem: "unreadable" } : { life: known };
       }),
     save(life) {
       const from = line;
       return queue(async () => {
-        if (from !== line) return "outdated";
+        if (from !== line) return from < changedAt ? "outdated" : "dropped";
         const answer = await ask({ method: "PUT", headers: { "Life-Version": version ?? "" }, body: formatLife(life) });
         if (answer?.status === 204) {
           version = answer.version;
           known = life;
+          isUnsure = false;
           return null;
         }
-        version = null;
-        isOffline = false;
         line++;
-        return answer?.status === 412 ? "outdated" : "dropped";
+        isOffline = false;
+        if (answer?.status === 412 && !isUnsure) {
+          version = null;
+          changedAt = line;
+          return "outdated";
+        }
+        isUnsure = true;
+        return "dropped";
       });
     },
     watch(changed) {

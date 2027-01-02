@@ -1,5 +1,5 @@
 import { layBricks } from "./bricks.ts";
-import { birthProblem, CATEGORIES, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
+import { birthProblem, CATEGORIES, fits, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
 import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
 import { browserStore, LIFE, linkStore, read, serverStore, write, type Problem } from "./store.ts";
 import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
@@ -43,9 +43,11 @@ const chosen = read(LANGUAGE);
 let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
 let words = WORDS[language];
 let life: Life | null = null;
+let misfit: Life | null = null; // the life that is kept, while it cannot be shown: its date of birth must be corrected first
 let isLoaded = false;
 let problem: Problem | "notSaved" | undefined; // what is still wrong
 let before: Life | null = null; // what "Undo" goes back to
+let refused: Life | null = null; // the last change said not to be kept
 let week = 0;
 let seenDay = today(); // the day the week was chosen, or last compared with the one in progress
 let last: Category = CATEGORIES[0];
@@ -69,18 +71,37 @@ function clearErrors() {
   $<HTMLInputElement>("birth").ariaInvalid = "false";
 }
 
+/** Says what is wrong with the date of the form, if anything is. */
+function checkBirth() {
+  const field = $<HTMLInputElement>("birth");
+  const problem = birthProblem(field.value, today(), (life ?? misfit)?.moments);
+  const errors = { missing: words.birthMissing, future: words.birthFuture, tooOld: words.birthTooOld, moments: words.birthMoments };
+  $("birth-error").textContent = problem ? errors[problem] : "";
+  field.ariaInvalid = String(problem !== null);
+  return problem;
+}
+
+const isSame = (one: Life | null, other: Life | null) => !!one && !!other && formatLife(one) === formatLife(other);
+
 async function open() {
   const loaded = await store.load();
   if (!loaded) return;
+  misfit = loaded.life && !fits(loaded.life, today()) ? loaded.life : null;
+  if (misfit) loaded.life = null;
   if (loaded.life && loaded.life.birth !== life?.birth) choose(thisWeek(loaded.life)); // the same number would be another week
   const wasOnlyHere = problem === "notSaved";
-  const isStanding = $("message").textContent === standing(); // rather than what became of the last change
+  // Rather than what became of the last change. One that is there after all was kept: only the answer of the server was lost.
+  const isStanding = $("message").textContent === standing() || isSame(loaded.life, refused);
   isLoaded = true;
   ({ life, problem } = loaded);
   if (wasOnlyHere) say(words.outdated);
   else if (problem || isStanding) say("");
   before = null;
-  if (!life) admiring = false; // a plate without a life has neither words nor buttons
+  if (!life) admiring = fixing = false; // a plate without a life has neither words nor buttons, and nothing to cancel back to
+  if (misfit) {
+    $<HTMLInputElement>("birth").value = misfit.birth;
+    checkBirth();
+  }
   const focused = document.activeElement;
   render();
   refocus(focused);
@@ -95,6 +116,7 @@ function refocus(focused: Element | null) {
 async function change(next: Life, message: string) {
   before = life;
   life = next;
+  misfit = null;
   if (problem !== "offline") problem = undefined; // only open() knows that the server is back
   say(problem ? words[problem] : message); // a server out of reach is about to refuse the change
   const trouble = await store.save(next);
@@ -102,7 +124,11 @@ async function change(next: Life, message: string) {
   if (trouble === "notSaved") {
     problem = trouble;
     render();
-  } else await open(); // back to what the server has
+  } else {
+    await open(); // back to what the server has
+    if (isSame(life, next)) return;
+    refused = next;
+  }
   say(words[trouble]);
 }
 
@@ -184,7 +210,7 @@ function render() {
   $("setup").hidden = !setup || isShut;
   $("building").hidden = setup;
   $("moments").hidden = setup;
-  $("build").textContent = fixing ? words.correct : words.build;
+  $("build").textContent = fixing || misfit ? words.correct : words.build;
   $("cancel").hidden = !fixing;
   $("fix-birth").hidden = setup || !!link;
   $("mine").hidden = !link;
@@ -394,13 +420,10 @@ $("place").addEventListener("submit", (event) => {
 $("setup").addEventListener("submit", (event) => {
   event.preventDefault();
   const field = $<HTMLInputElement>("birth");
-  const problem = birthProblem(field.value, today(), life?.moments);
-  const errors = { missing: words.birthMissing, future: words.birthFuture, tooOld: words.birthTooOld, moments: words.birthMoments };
-  $("birth-error").textContent = problem ? errors[problem] : "";
-  field.ariaInvalid = String(problem !== null);
-  if (problem) return field.focus();
+  if (checkBirth()) return field.focus();
   fixing = false;
-  void change({ birth: field.value, moments: life?.moments ?? [] }, life && life.birth !== field.value ? words.corrected : "");
+  const old = life ?? misfit;
+  void change({ birth: field.value, moments: old?.moments ?? [] }, old && old.birth !== field.value ? words.corrected : "");
   before = null;
   choose(thisWeek(life!));
   render();
@@ -491,12 +514,13 @@ $("language").addEventListener("click", () => {
   write(LANGUAGE, language);
   say("");
   clearErrors();
+  if (misfit) checkBirth();
   render();
 });
 
 // ---------- A life in a file
-/** An unreadable life is given back as it is. On a server, its file is at hand. */
-const canExportText = () => problem === "unreadable" && !isServed;
+/** A life that cannot be read or shown is given back as it is. On a server, its file is at hand. */
+const canExportText = () => (problem === "unreadable" || !!misfit) && !isServed;
 
 $("export").addEventListener("click", () => {
   const text = life ? formatLife(life) : canExportText() && read(LIFE);
@@ -525,9 +549,10 @@ file.addEventListener("change", async () => {
   if (!chosenFile) return;
   picked = parseLife(await chosenFile.text().catch(() => ""));
   file.value = ""; // or the same file could not be picked again
-  if (!picked || birthProblem(picked.birth, today(), picked.moments)) return say(words.notALife);
-  if (!life) return bringIn(picked);
-  $("ask-replace").textContent = words.askReplace(picked.moments.length, life.moments.length);
+  if (!picked || !fits(picked, today())) return say(words.notALife);
+  const old = life ?? misfit;
+  if (!old) return bringIn(picked);
+  $("ask-replace").textContent = words.askReplace(picked.moments.length, old.moments.length);
   dialog.returnValue = "keep"; // what Escape means
   dialog.showModal();
 });
