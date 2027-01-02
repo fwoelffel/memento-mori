@@ -64,7 +64,7 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 /* Below the buttons, which must not move when a brick is placed. */
 #moments { padding: 0; list-style: none; }
 #moments li, #entries button { display: flex; align-items: center; gap: 10px; }
-:is(#moments li, #entries button) > svg { flex: none; width: 34px; height: 28px; }
+:is(#moments li, #entries button) > svg { flex: none; width: 34px; height: 32px; }
 :is(#moments li, #entries button) > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 :is(#moments, #entries) b { display: block; }
 

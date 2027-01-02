@@ -16,6 +16,15 @@ const COLORS: Record<Category, string[]> = {
   travel: ["#1b9a59", "#35b874", "#128049"],
   other: ["#f58a1f", "#ffa64a", "#e27610"],
 };
+// The mark that tells a category without its colour, in the order the scene counts them: nothing, a ring, a cross, a dot, a line and a bar.
+const MARKS: Record<Category, string> = {
+  family: "",
+  love: "M-.21 0a.21 .21 0 1 0 .42 0a.21 .21 0 1 0-.42 0",
+  studies: "M0-.19V.19M-.19 0H.19",
+  work: "M-.08 0a.08 .08 0 1 0 .16 0a.08 .08 0 1 0-.16 0",
+  travel: "M-.19 0H.19",
+  other: "M0-.19V.19",
+};
 const rgb = (hex: string): Color => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as unknown as Color;
 const SHADES = Object.fromEntries(Object.entries(COLORS).map(([category, shades]) => [category, shades.map(rgb)])) as Record<Category, Color[]>;
 const WHITES = ["#ffffff", "#f3f9fc", "#e9f3f8"].map(rgb);
@@ -74,13 +83,15 @@ function brick(category: Category): string {
   const [plain, light, dark] = COLORS[category];
   const point = (x: number, y: number, z: number) => [(x - z) * 9.5, (x + z) * 5.5 - y * 11];
   const face = (color: string, ...points: number[][]) => `<path fill="${color}" d="M${points.map(([x, y, z]) => point(x, y, z).join(" ")).join("L")}Z"/>`;
+  // The mark of its category, larger than on the plate to be read in a list.
+  const print = (x: number, z: number, right: number) => `<path transform="translate(${point(x, 0.625, z).join(" ")}) matrix(${right * 9.5} 5.5 0 -11 0 0) scale(1.7)" d="${MARKS[category]}"/>`;
   const studs = [0, 1, 2, 3, 4, 5].map((k) => {
     const [x, y] = point((k % 3) + 0.5, 1.25, Math.floor(k / 3) + 0.5);
     return `<path fill="${plain}" d="M${x - 4} ${y - 3}v3a4 2.3 0 0 0 8 0v-3z"/><ellipse cx="${x}" cy="${y - 3}" rx="4" ry="2.3" fill="${light}"/>`;
   });
   return `<svg viewBox="-21 -20 52 50" aria-hidden="true"><g stroke="#16242e" stroke-width="1.5" stroke-linejoin="round">
     ${face(plain, [0, 0, 2], [3, 0, 2], [3, 1.25, 2], [0, 1.25, 2])}${face(dark, [3, 0, 0], [3, 0, 2], [3, 1.25, 2], [3, 1.25, 0])}
-    ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g></svg>`;
+    ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g><g fill="none" stroke="#16242e" stroke-width=".16" stroke-linecap="round">${print(1.5, 2, 1)}${print(3, 1, -1)}</g></svg>`;
 }
 
 const dateFormat = () => new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
@@ -208,7 +219,7 @@ function start() {
 }
 
 function build(now: number) {
-  const box = { depth: 1, studs: true, glass: false, start: 0, drop: 0 };
+  const box = { depth: 1, mark: 0, studs: true, glass: false, start: 0, drop: 0 };
   const boxes: Box[] = [{ ...box, x: -0.7, y: -1, z: -0.7, length: ROW + 1.4, height: 1, depth: YEARS + 1.4, color: PLATE, studs: false }];
   for (let row = 0; row < YEARS; row++) boxes.push({ ...box, x: 0, y: 0, z: row, length: ROW, height: 0, color: STUD });
   if (life) {
@@ -218,7 +229,7 @@ function build(now: number) {
       const [x, z] = [at % ROW, Math.floor(at / ROW)];
       const color = moment ? SHADES[moment.category][Math.round(at + y) % 3] : WHITES[(z * 7 + x) % 3];
       const falls = fallen && moment === fallen.moment && !calm.matches ? { start: fallen.start, drop: DROP } : {};
-      boxes.push({ ...box, x, y, z, length, height, color, glass: future ?? false, ...falls });
+      boxes.push({ ...box, x, y, z, length, height, color, mark: moment ? Object.keys(MARKS).indexOf(moment.category) : 0, glass: future ?? false, ...falls });
     }
   }
   scene?.set(boxes);
