@@ -8,8 +8,13 @@ export type Life = { birth: string; moments: Moment[] };
 
 export const TEXT_MAX = 80;
 
-/** First and last week of a moment. */
-export const weeksOf = (birth: string, { start, end }: Moment): [number, number] => [weekOf(birth, toDay(start)), weekOf(birth, toDay(end))];
+/** First and last week of a moment. One no longer than a week, which has up to 9 days, is on the week of its middle day alone: it stays one brick when the birth date is corrected. */
+export function weeksOf(birth: string, { start, end }: Moment): [number, number] {
+  const [first, last] = [toDay(start), toDay(end)];
+  if (last - first >= 9) return [weekOf(birth, first), weekOf(birth, last)];
+  const week = weekOf(birth, Math.floor((first + last) / 2));
+  return [week, week];
+}
 
 /** What keeps a birth date from being used, or null. */
 export function birthProblem(birth: string, today: number, moments: Moment[] = []): "missing" | "future" | "tooOld" | "moments" | null {
