@@ -92,7 +92,7 @@ footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; font-siz
 footer p { flex-basis: 100%; }
 
 #no-scene { position: absolute; left: calc(var(--covered) + 60px); top: 44px; max-width: 40ch; padding-right: 24px; }
-#admire { position: absolute; z-index: 1; right: 64px; bottom: 26px; font-size: 1.25rem; }
+#admire { position: absolute; z-index: 1; right: 64px; bottom: 26px; font-size: 1.25rem; text-shadow: 0 0 5px var(--night), 0 0 12px var(--night); }
 
 dialog { max-width: min(460px, 100vw - 32px); margin: auto; padding: 26px 28px; border: 1px solid transparent; background: var(--night); color: inherit; }
 dialog::backdrop { background: rgb(7 5 4 / .78); }
@@ -114,7 +114,7 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 .admiring #words { pointer-events: none; }
 .admiring #words > :not(header), .admiring #shared { display: none; }
 /* In large text, the sheet may reach the title: it gets its own night once the smoke has lifted. */
-.admiring header { background: var(--night); box-shadow: 0 0 16px 8px var(--night); animation: night 0.6s 1s both; }
+.admiring header { background: var(--night); box-shadow: 0 0 16px 8px var(--night); animation: night 0.4s 0.4s both; }
 @keyframes night { from { background: transparent; box-shadow: none; } }
 
 @media (max-width: 860px) {
@@ -159,8 +159,8 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 /* The colours of a contrast theme, light or dark, cannot lie on the fire. */
 @media (forced-colors: active) {
   :root { color-scheme: light dark; }
-  body:not(.admiring) #words, dialog, #list { background: Canvas; }
-  #words { outline: 20px solid Canvas; }
+  body:not(.admiring) #words { background: Canvas; outline: 20px solid Canvas; }
+  dialog, #list { background: Canvas; }
 }
 @media (prefers-reduced-motion: reduce) {
   #categories button { transition: none; }

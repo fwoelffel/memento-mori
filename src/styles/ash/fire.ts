@@ -3,7 +3,7 @@ import { ROW, WEEKS, YEARS } from "../../weeks.ts";
 import { LINE, middleOf, pointAt } from "./sheet.ts";
 
 /** Draws the sheet and its fire with WebGL 2: one shader for the whole view, and the sparks. */
-/** `x`, `y`: the point of the sheet in the middle of the view, which `shift` moves aside, in pixels. `zoom`: pixels a week. `shade`: how far from the left the words are, in pixels. */
+/** `x`, `y`: the point of the sheet in the middle of the view, which `shift` moves aside, in pixels. `zoom`: pixels a week. `shade`: how far the words reach from the left, in pixels; 1 when only the button in the corner is left. */
 export type Camera = { x: number; y: number; zoom: number; turn: number; shift: number; shade: number };
 export type Seen = {
   camera: Camera;
@@ -11,6 +11,8 @@ export type Seen = {
   front: number;
   /** From 0, the whole sheet, to 1, close enough to read the weeks. */
   near: number;
+  /** How large the text is, next to its usual size: the button in the corner grows with it. */
+  text: number;
   time: number;
   /** The moment being blown on: its week, and for how long. */
   blow: { week: number; age: number } | null;
@@ -21,7 +23,7 @@ export type Seen = {
 // The waves of `sheet.ts`, written again.
 const SHARED = `#version 300 es
 precision highp float; precision highp int;
-uniform vec2 uSize, uHearth; uniform vec4 uCam; uniform float uShade, uNear, uDpr, uTurn, uTime, uFront, uBlowAge; uniform vec3 uBlow; // where, and 1 on the ash or 2 on the paper
+uniform vec2 uSize, uHearth; uniform vec4 uCam; uniform float uShade, uText, uNear, uDpr, uTurn, uTime, uFront, uBlowAge; uniform vec3 uBlow; // where, and 1 on the ash or 2 on the paper
 const float H = ${LINE};
 vec2 place(vec2 p) {
   float swell = (2.4*sin(p.x*.083+1.3+p.y*.02) + 1.3*sin(p.x*.19-p.y*.035+4.) + .55*sin(p.x*.43+p.y*.06)) * (1.-smoothstep(52.,72.,p.y));
@@ -30,9 +32,10 @@ vec2 place(vec2 p) {
 mat2 turned(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 /** The smoke the words lie in: at the left, around the button in the corner, and behind the ages. c: pixels of the page, from its bottom left. n: how far it drifts. */
 float lit(vec2 c, float n) {
-  float wide = uSize.x/uDpr, k = min(1., wide/1150.), right = wide - c.x, edge = uShade*1.7 - 266., margin = min(120., wide*.16), corner = wide < 861. ? 130. : 205.;
-  float words = smoothstep(edge, edge + 230.*k, c.x - 190.*k*n) * smoothstep(corner, corner + 195.*k, length(vec2(right*.8, c.y*1.6)) - 130.*k*n);
-  return mix(1., words, min(1., uShade/60.)) * mix(1., smoothstep(0., margin, right - margin*.5*n), uNear);
+  float wide = uSize.x/uDpr, k = min(1., wide/1150.), right = wide - c.x, edge = uShade*1.7 - 266., margin = min(120., wide*.16);
+  float button = length(max(abs(vec2(right, c.y) - (wide < 861. ? vec2(44., 30.) : vec2(64., 48.)) - vec2(73., 0.)*uText) - vec2(73., 14.)*uText, 0.));
+  float words = mix(1., smoothstep(edge, edge + 230.*k, c.x - 190.*k*n), clamp(uShade/60. - .02, 0., 1.));
+  return words * mix(1., smoothstep(16., 84., button - 34.*(n - .5)), min(1., uShade)) * mix(1., smoothstep(0., margin, right - margin*.5*n), uNear);
 }`;
 
 const SHEET = `${SHARED}
@@ -327,7 +330,7 @@ export function createFire(canvas: HTMLCanvasElement) {
       const glow = new Float32Array(WEEKS * 4);
       for (let week = 0; week < WEEKS; week++) {
         const force = Math.min(4, counts[week]) + (marks[week * 4] ? 0.6 : 0);
-        marks[week * 4] |= Math.min(5, counts[week]);
+        marks[week * 4] |= Math.min(6, counts[week]); // five strokes at most: the sixth says that the fifth was there before
         if (!force || week > now) continue;
         const [column, line] = [week % ROW, Math.floor(week / ROW)];
         for (let j = Math.max(0, line - 7); j <= Math.min(YEARS - 1, line + 7); j++)
@@ -342,7 +345,7 @@ export function createFire(canvas: HTMLCanvasElement) {
       gl.activeTexture(gl.TEXTURE2);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, ROW, YEARS, 0, gl.RGBA, gl.FLOAT, glow);
     },
-    render({ camera, front, near, time, blow, calm, printing }: Seen) {
+    render({ camera, front, near, text, time, blow, calm, printing }: Seen) {
       const hearth = pointAt(front - Math.floor(front / ROW) * ROW, 0.75 + front / ROW);
       gl.viewport(0, 0, canvas.width, canvas.height);
       for (const { made, at } of calm || printing ? [sheet] : [sheet, sparks]) {
@@ -356,6 +359,7 @@ export function createFire(canvas: HTMLCanvasElement) {
         gl.uniform1f(at("uShade"), camera.shade);
         gl.uniform1f(at("uDpr"), dpr);
         gl.uniform1f(at("uNear"), near);
+        gl.uniform1f(at("uText"), text);
         gl.uniform2f(at("uHearth"), ...hearth);
         gl.uniform1f(at("uBlowAge"), blow?.age ?? 99);
         if (blow) gl.uniform3f(at("uBlow"), ...middleOf(blow.week), blow.week > front ? 2 : 1);
