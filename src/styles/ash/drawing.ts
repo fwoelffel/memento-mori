@@ -121,6 +121,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       camera = seen;
       front = calm || goal === WHITE || Math.abs(goal - front) < 0.02 ? goal : front + (goal - front) * (1 - Math.exp(-Math.min(0.05, since) * 2.4));
       drawn = time;
+      text = parseFloat(getComputedStyle(canvas).fontSize) / 17; // it may grow without a change of the window
       const near = Math.min(1, Math.max(0, (seen.zoom - 16) / 22));
       const blow = placed && life && !calm && age < 6 ? { week: weeksOf(life.birth, placed.moment)[0], age } : null;
       fire.render({ camera: seen, front, near, text, time: calm ? 12 : time, blow, calm, printing: false });
@@ -139,9 +140,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       [width, height, drawn] = [w, h, 0];
       const most = Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5); // fire is soft: more would only heat the computer
       if (most !== best) sharp = best = most;
-      const look = getComputedStyle(canvas);
-      covered = parseFloat(look.getPropertyValue("--covered")) || 0;
-      text = parseFloat(look.fontSize) / 17;
+      covered = parseFloat(getComputedStyle(canvas).getPropertyValue("--covered")) || 0;
       fire.resize(w, h, sharp);
     },
   };

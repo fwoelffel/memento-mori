@@ -113,9 +113,6 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 /* To watch: the sheet, its title, and how much is left. */
 .admiring #words { pointer-events: none; }
 .admiring #words > :not(header), .admiring #shared { display: none; }
-/* In large text, the sheet may reach the title: it gets its own night once the smoke has lifted. */
-.admiring header { background: var(--night); box-shadow: 0 0 16px 8px var(--night); animation: night 0.4s 0.4s both; }
-@keyframes night { from { background: transparent; box-shadow: none; } }
 
 @media (max-width: 860px) {
   main { --covered: 0px; }
@@ -132,7 +129,7 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
   .admiring #view { position: fixed; height: auto; }
   .admiring :is(#scene, #over) { bottom: 0; height: 100%; }
   .admiring #words { position: fixed; inset: auto 0 0; padding-bottom: 72px; }
-  .admiring header { animation: none; }
+  .admiring header { background: var(--night); box-shadow: 0 0 16px 8px var(--night); } /* in large text, the sheet may reach the title */
   .admiring #admire { right: auto; left: 22px; bottom: 16px; }
   main { display: flex; flex-direction: column-reverse; justify-content: flex-end; reading-flow: flex-visual; }
 }
@@ -164,13 +161,12 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   #categories button { transition: none; }
-  .admiring header { animation: none; }
 }
 /* On paper, in black on white: the sheet is drawn for it, what has burnt in black. */
 @media print {
   :root { color-scheme: only light; }
   html, body { background: none; color: #000; }
-  .admiring header { background: none; box-shadow: none; animation: none; }
+  .admiring header { background: none; box-shadow: none; }
   #words :is(button, form, footer, .row:has(input)), #admire, #view:has(#no-scene:not([hidden])), #said, .error, #list[open], #replace[open] { display: none; }
   :root body main { display: flex; flex-flow: wrap; align-items: start; gap: 24px; }
   #words, .admiring #words { position: static; flex: 1 1 260px; width: auto; min-height: 0; margin: 0; padding: 0; }
