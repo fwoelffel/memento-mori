@@ -11,7 +11,7 @@ export type Seen = {
   front: number;
   /** From 0, the whole sheet, to 1, close enough to read the weeks. */
   near: number;
-  /** How large the text is, next to its usual size: the button in the corner grows with it. */
+  /** How large the text is, next to its usual size: the button in the corner grows with it. 0 when there is no button. */
   text: number;
   time: number;
   /** The moment being blown on: its week, and for how long. */
@@ -32,11 +32,11 @@ vec2 place(vec2 p) {
 mat2 turned(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 /** The smoke the words lie in: at the left, around the title and the button in the corner, and behind the ages. c: pixels of the page, from its bottom left. n: how far it drifts. */
 float lit(vec2 c, float n) {
-  float wide = uSize.x/uDpr, k = min(1., wide/1150.), right = wide - c.x, edge = uShade*1.7 - 266., margin = min(120., wide*.16);
-  float button = length(max(abs(vec2(right, c.y) - (wide < 861. ? vec2(44., 30.) : vec2(64., 48.)) - vec2(73., 0.)*uText) - vec2(73., 14.)*uText, 0.));
+  float wide = uSize.x/uDpr, k = min(1., wide/1150.), right = wide - c.x, edge = uShade*1.7 - 266., margin = min(120., wide*.16), long_ = wide < 861. ? 82. : 96.;
+  float button = length(max(abs(vec2(right, c.y) - (wide < 861. ? vec2(44., 30.) : vec2(64., 48.)) - vec2(long_, 0.)*uText) - vec2(long_, 14.)*uText, 0.)) + (uText > 0. ? 0. : 999.);
   float title = length(max(vec2(c.x - 390., uSize.y/uDpr - c.y - 210.*uText), 0.));
   float words = mix(1., smoothstep(edge, edge + 230.*k, c.x - 190.*k*n), clamp(uShade/60. - .02, 0., 1.));
-  return words * mix(1., smoothstep(16., 84., button - 34.*(n - .5)) * smoothstep(8., 62., title - 30.*(n - .5)), min(1., uShade)) * mix(1., smoothstep(0., margin, right - margin*.5*n), uNear);
+  return words * mix(1., smoothstep(16., 84., button - 34.*(n - .5)) * smoothstep(8., 62., title - 30.*(n - .5)), min(1., uShade)) * mix(1., smoothstep(.2*margin, margin, right - margin*.5*n), uNear);
 }`;
 
 const SHEET = `${SHARED}
