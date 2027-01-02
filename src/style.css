@@ -19,7 +19,8 @@ html { background: var(--sky); }
 body { font: 500 16px/1.4 "Figtree", sans-serif; color: var(--ink); accent-color: var(--red); caret-color: var(--red); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+/* Safari never says :focus-visible of a date field. */
+:focus-visible, input[type="date"]:focus { outline: 3px solid var(--ink); outline-offset: 3px; }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -37,6 +38,9 @@ h2 { flex: 1; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacin
 input { width: 100%; min-height: 52px; padding: 0 16px; border: var(--line); border-radius: var(--round); background: var(--paper); font-size: 18px; }
 input::placeholder { color: #4c6675; opacity: 1; }
 input[aria-invalid="true"] { border-color: var(--red); }
+/* Safari draws an empty date in a pale blue of its own, which only this property changes. */
+#birth:invalid::-webkit-datetime-edit { -webkit-text-fill-color: #3f5868; }
+input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--ink); -webkit-text-fill-color: #fff; }
 #setup { display: grid; gap: 8px; }
 #setup label { font-weight: 800; }
 #dates { margin-bottom: 10px; }
@@ -49,16 +53,16 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 .link { min-height: 44px; padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .link:hover { text-decoration-thickness: 4px; }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; }
-.icon:hover:enabled { background: var(--plate); }
-.icon:disabled { opacity: 0.35; cursor: default; }
+.icon:not([aria-disabled="true"]):hover { background: var(--plate); }
+.icon[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
 
 /* Below the buttons, which must not move when a brick is placed. */
 #moments { padding: 0; list-style: none; }
-#moments li { display: flex; align-items: center; gap: 10px; }
-#moments li > svg { flex: none; width: 34px; height: 28px; }
-#moments li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-#moments b { display: block; }
+#moments li, #entries button { display: flex; align-items: center; gap: 10px; }
+:is(#moments li, #entries button) > svg { flex: none; width: 34px; height: 28px; }
+:is(#moments li, #entries button) > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+:is(#moments, #entries) b { display: block; }
 
 #hint { margin: 7px 2px 9px; font-size: 15px; }
 /* The bricks are the buttons that place them. */
@@ -72,6 +76,12 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 dialog { max-width: min(440px, 100vw - 32px); margin: auto; color: inherit; }
 dialog::backdrop { background: rgb(22 36 46 / 0.45); }
 dialog p { margin-bottom: 14px; font-size: 18px; }
+#list { width: 100%; }
+#list[open] { display: flex; flex-direction: column; }
+#entries { overflow-y: auto; overscroll-behavior: contain; margin: 4px -6px 0; padding: 0; list-style: none; }
+#entries button { width: 100%; min-height: 44px; padding: 6px; border: 0; border-radius: 9px; background: none; text-align: start; }
+#entries button:hover { background: var(--plate); }
+#entries button:focus-visible { outline-offset: -3px; }
 
 #message { flex: 1; font-weight: 700; }
 footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; font-size: 15px; }
@@ -86,6 +96,8 @@ footer p { flex-basis: 100%; }
 #slot .halo { fill: none; stroke: #fff; stroke-width: 8; }
 #no-scene { max-width: 46ch; padding: 24px; }
 #admire { position: absolute; right: 14px; bottom: 14px; }
+/* White casing: the ring falls on the ink of the bricks. */
+#admire:focus-visible { box-shadow: 0 0 0 3px #fff; }
 
 .admiring main { display: block; padding: 0; }
 .admiring #words { display: none; }

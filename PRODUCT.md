@@ -38,6 +38,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - Place a moment on that week: a category, and a few words if wanted (80 characters). Its brick falls into place, and moments of the same week are stacked.
 - Show a moment to come as a see-through brick.
 - Take a brick out. Placing and taking out can be undone until another week is chosen.
+- List every moment in date order, with its dates, its category in words and its text. Choosing one goes to its week.
 - Admire the whole plate, in isometric view.
 - Keep the life in the browser or, chosen at installation, in a file on one's own server, the same on every device. A change made elsewhere in the meantime is never written over: the last one made here is refused, and the page says so.
 - Open a life by its address, such as the invented one of the demo, without touching the one that is kept. Things can be tried out in it, and nothing is kept; the page says so from the start.
@@ -57,7 +58,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - A moment cannot be edited: it is taken out and placed again.
 - The plate holds 90 years. Their number should be chosen, from 1 to 120.
 - Dates are not read in the text yet ("GR 20, June 2016").
-- On the plate, a category is told by its colour alone. It is in words beside the chosen week only.
+- On the plate, a category is told by its colour alone. It is in words beside the chosen week and in the list of moments.
 - Missing for now: the ages along the plate, turning and zooming the view, the sound of a brick, watching one's life being built again, and a picture (PNG) of the plate to keep.
 - The interface is in English and in French. It follows the browser until one is chosen.
 
@@ -90,5 +91,7 @@ No testimonial, usage figure or outside signal: do not make any up.
 
 - Everything can be done with the keyboard, with a focus that is always visible.
 - Nothing is told by colour alone. The plate does not keep to it yet: see "Current state".
+- Nothing is told by the plate alone: the list gives every moment in words, even without WebGL 2, and the picture says how many weeks were lived and how many moments there are.
+- Changing week is said in one sentence: its age and number, its dates, its moments.
 - "Reduce motion" is respected, and zooming the page is never blocked.
 - It has not been tried with a real screen reader yet.
