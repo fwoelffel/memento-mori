@@ -1,7 +1,7 @@
 import { layBricks } from "./bricks.ts";
 import { birthProblem, CATEGORIES, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
 import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
-import { browserStore, linkStore, read, serverStore, write, type Problem } from "./store.ts";
+import { browserStore, LIFE, linkStore, read, serverStore, write, type Problem } from "./store.ts";
 import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
 import { isLanguage, WORDS, type Language } from "./words.ts";
 
@@ -42,23 +42,34 @@ const chosen = read(LANGUAGE);
 let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
 let words = WORDS[language];
 let life: Life | null = null;
-let problem: Problem | undefined;
+let isLoaded = false;
+let problem: Problem | "notSaved" | undefined; // what is still wrong
 let before: Life | null = null; // what "Undo" goes back to
 let week = 0;
+let seenDay = today(); // the day the week was chosen, or last compared with the one in progress
 let last: Category = CATEGORIES[0];
 let fixing = false; // the birth date is being corrected
 let admiring = false;
 let fallen: { moment: Moment; start: number } | null = null; // the last brick placed
 
-const thisWeek = ({ birth }: Life) => Math.min(weekOf(birth, today()), WEEKS - 1);
+const thisWeek = ({ birth }: Life, day = today()) => Math.min(weekOf(birth, day), WEEKS - 1);
+
+/** The only way to set the week: without its day, followDay() would take the week in progress for one that was chosen. */
+function choose(next: number) {
+  week = next;
+  seenDay = today();
+}
 
 async function open() {
   const loaded = await store.load();
   if (!loaded) return;
-  if (loaded.life && !life) week = thisWeek(loaded.life);
-  if (loaded.problem) say(words[loaded.problem]);
-  else if (problem) say("");
+  if (loaded.life && !life) choose(thisWeek(loaded.life));
+  const wasOnlyHere = problem === "notSaved";
+  const isStanding = $("message").textContent === standing(); // rather than what became of the last change
+  isLoaded = true;
   ({ life, problem } = loaded);
+  if (wasOnlyHere) say(words.outdated);
+  else if (problem || isStanding) say("");
   before = null;
   render();
 }
@@ -67,15 +78,24 @@ async function open() {
 async function change(next: Life, message: string) {
   before = life;
   life = next;
+  if (problem !== "offline") problem = undefined; // only open() knows that the server is back
   say(message);
   const trouble = await store.save(next);
   if (!trouble) return;
-  if (trouble !== "notSaved") await open(); // back to what the server has
+  if (trouble === "notSaved") {
+    problem = trouble;
+    render();
+  } else await open(); // back to what the server has
   say(words[trouble]);
 }
 
+/** What the page says when there is nothing else to say: what is still wrong, or that the life is being opened. */
+const standing = () => (!isLoaded ? words.opening : !problem ? "" : problem === "unreadable" && isServed ? words.unreadableOnServer : words[problem]);
+
 function say(message: string) {
-  $("message").textContent = message;
+  const text = message || standing();
+  // A screen reader says again what is written again: fine for a second brick, not for what has not changed.
+  if (message || $("message").textContent !== text) $("message").textContent = text;
 }
 
 // ---------- The words
@@ -141,7 +161,7 @@ function render() {
   document.title = words.title;
   $("language").textContent = language === "fr" ? "English" : "Français";
   $("language").lang = language === "fr" ? "en" : "fr";
-  const isShut = !life && (!!link || problem === "offline"); // nothing to show, and nothing to start
+  const isShut = !life && (!isLoaded || !!link || problem === "offline"); // nothing to show, and nothing to start
   $("setup").hidden = !setup || isShut;
   $("building").hidden = setup;
   $("moments").hidden = setup;
@@ -150,9 +170,9 @@ function render() {
   $("mine").hidden = !link;
   $("shared").hidden = !link || !life;
   $("shared").textContent = link === DEMO ? words.demo : words.shared;
-  $("private").hidden = !!link;
+  $("private").hidden = !!link || problem === "notSaved";
   if (isServed) $("private").textContent = words.onServer;
-  $("export").hidden = setup;
+  $("export").hidden = setup && !canExportText();
   $("import").hidden = fixing || !!link || isShut;
   $("undo").hidden = !before || setup;
   $("admire").hidden = setup || !scene;
@@ -300,7 +320,7 @@ function weekAt(px: number, py: number): number | null {
 // ---------- What the person does
 function select(next: number) {
   if (next < 0 || next >= WEEKS) return;
-  week = next;
+  choose(next);
   say("");
   before = null;
   render();
@@ -328,6 +348,10 @@ for (const category of CATEGORIES) {
   $("bricks").append(button);
 }
 $<HTMLInputElement>("text").maxLength = TEXT_MAX;
+// A key held down places one brick, not one at each repeat.
+$("place").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.repeat) event.preventDefault();
+});
 $("place").addEventListener("submit", (event) => {
   event.preventDefault();
   place(last);
@@ -344,7 +368,7 @@ $("setup").addEventListener("submit", (event) => {
   fixing = false;
   void change({ birth: field.value, moments: life?.moments ?? [] }, "");
   before = null;
-  week = thisWeek(life!);
+  choose(thisWeek(life!));
   render();
   $("text").focus();
 });
@@ -422,10 +446,14 @@ $("language").addEventListener("click", () => {
 });
 
 // ---------- A life in a file
+/** An unreadable life is given back as it is. On a server, its file is at hand. */
+const canExportText = () => problem === "unreadable" && !isServed;
+
 $("export").addEventListener("click", () => {
-  if (!life) return;
+  const text = life ? formatLife(life) : canExportText() && read(LIFE);
+  if (!text) return;
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([formatLife(life)], { type: "application/json" }));
+  link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   link.download = `memento-mori-${toIso(today())}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000); // Safari reads it after the click
@@ -437,7 +465,7 @@ let picked: Life | null = null;
 
 function bringIn(next: Life) {
   void change(next, words.imported);
-  week = thisWeek(next);
+  choose(thisWeek(next));
   fallen = null;
   render();
   $("address").focus();
@@ -460,6 +488,21 @@ dialog.addEventListener("close", () => {
 
 // Changed elsewhere, such as in another tab: this page must not write over it.
 store.watch(() => void open());
+
+/** The page may have been left open since another day: the week in progress follows, unless another one was chosen or words are being typed. */
+function followDay() {
+  const now = today();
+  if (document.hidden || now === seenDay) return;
+  const next = life && week === thisWeek(life, seenDay) && !$<HTMLInputElement>("text").value ? thisWeek(life) : week;
+  seenDay = now;
+  const focused = document.activeElement;
+  if (next === week) render();
+  else select(next);
+  if (focused && !focused.checkVisibility()) $("address").focus(); // a cross was written again, or Undo is gone
+}
+document.addEventListener("visibilitychange", followDay);
+addEventListener("focus", followDay);
+
 // A phone takes the graphics away from a page left in the background.
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
@@ -477,4 +520,6 @@ new ResizeObserver(() => {
 }).observe(view);
 
 start();
+say("");
+render();
 await open();

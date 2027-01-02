@@ -17,7 +17,7 @@ export type Store = {
   watch(changed: () => void): void;
 };
 
-const LIFE = "memento-mori";
+export const LIFE = "memento-mori";
 const UNREADABLE = "memento-mori:unreadable";
 
 export function read(key: string): string | null {
@@ -36,19 +36,33 @@ export function write(key: string, value: string): boolean {
   }
 }
 
-export const browserStore = (): Store => ({
-  async load() {
-    const saved = read(LIFE);
-    if (saved === null) return { life: null };
-    const life = parseLife(saved);
-    if (life) return { life };
-    write(UNREADABLE, saved);
-    return { life: null, problem: "unreadable" };
-  },
-  save: async (life) => (write(LIFE, formatLife(life)) ? null : "notSaved"),
-  // A null key means that the whole storage was cleared.
-  watch: (changed) => addEventListener("storage", ({ key }) => (key === LIFE || key === null) && changed()),
-});
+export function browserStore(): Store {
+  let known: string | null | undefined; // the last text the browser had; undefined: not read yet
+  return {
+    async load() {
+      const saved = read(LIFE);
+      if (saved === known) return null; // and a life that could not be saved stays on the page
+      known = saved;
+      if (!saved) return { life: null };
+      const life = parseLife(saved);
+      if (life) return { life };
+      write(UNREADABLE, saved);
+      return { life: null, problem: "unreadable" };
+    },
+    async save(life) {
+      const text = formatLife(life);
+      if (!write(LIFE, text)) return "notSaved";
+      known = text;
+      return null;
+    },
+    watch(changed) {
+      // A null key means that the whole storage was cleared.
+      addEventListener("storage", ({ key }) => (key === LIFE || key === null) && changed());
+      // A page brought back by the Back button was not told of what changed in the meantime.
+      addEventListener("pageshow", ({ persisted }) => persisted && changed());
+    },
+  };
+}
 
 /** The life of a file, by its address, to look at and try out: nothing is kept. Another site must allow it to be read (CORS). */
 export const linkStore = (address: string, request = fetch): Store => ({
