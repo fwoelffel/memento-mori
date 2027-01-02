@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { linkStore } from "./store.ts";
+import { browserStore, linkStore } from "./store.ts";
 
 const demo = readFileSync(new URL("../public/demo-life.json", import.meta.url), "utf8");
 const open = (answer: () => Response) => linkStore("life.json", async () => answer()).load();
@@ -21,4 +21,27 @@ test("a link that gives no life says so", async () => {
     },
   ])
     assert.deepEqual(await open(answer), { life: null, problem: "unopened" });
+});
+
+test("a life the browser refuses to save is not replaced by the one it had", async (t) => {
+  let kept: string | null = null;
+  const storage = {
+    getItem: () => kept,
+    setItem: (_: string, text: string) => void (kept = text),
+  };
+  const real = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
+  t.after(() => (real ? Object.defineProperty(globalThis, "localStorage", real) : Reflect.deleteProperty(globalThis, "localStorage")));
+
+  const life = { birth: "1991-05-14", moments: [] };
+  const store = browserStore();
+  assert.deepEqual(await store.load(), { life: null });
+  assert.equal(await store.save(life), null);
+  storage.setItem = () => {
+    throw new Error("full");
+  };
+  assert.equal(await store.save({ ...life, birth: "1992-05-14" }), "notSaved");
+  assert.equal(await store.load(), null, "nothing new: the page keeps the life it has");
+  kept = '{"version":1,"birth":"1993-05-14","moments":[]}'; // by another tab
+  assert.deepEqual(await store.load(), { life: { birth: "1993-05-14", moments: [] } });
 });
