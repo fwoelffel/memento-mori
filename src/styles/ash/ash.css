@@ -28,7 +28,7 @@ button { border: 0; padding: 0; background: none; text-align: start; }
 
 /* The fire fills the window; the words lie in what it does not light. */
 main { --covered: 410px; display: flow-root; }
-#words { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 22px; width: 372px; min-height: 100dvh; margin-left: 56px; padding: 44px 0 30px; }
+#words { position: relative; z-index: 1; --gap: 22px; display: flex; flex-direction: column; gap: var(--gap); width: 372px; min-height: 100dvh; margin-left: 56px; padding: 44px 0 30px; }
 #view { position: fixed; inset: 0; }
 #view.ready #scene { cursor: pointer; }
 #scene, #over { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -52,14 +52,19 @@ label { color: var(--dim); }
 /* A line to write on, as on the letter. */
 input { width: 100%; min-height: 52px; padding: 6px 0; border: 0; border-bottom: 1px solid #9a866f; border-radius: 0; background: none; font-size: 1.25rem; }
 input::placeholder { color: #a8967f; opacity: 1; }
+/* Safari writes today in an empty date: only this tells it from a date that was given. */
+@supports (font: -apple-system-body) {
+  #birth:invalid::-webkit-datetime-edit { -webkit-text-fill-color: #a8967f; }
+}
+input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--bone); -webkit-text-fill-color: #1a120b; }
 input[aria-invalid="true"] { border-color: var(--ember); }
 input[type="date"] { appearance: none; }
 #building, #setup { display: grid; gap: 22px; }
 #setup { gap: 10px; }
 #setup .row { margin-top: 12px; }
 #dates, #when { color: var(--dim); }
-#when { align-items: baseline; }
-#this-week { margin-block: -10px; }
+#when { align-items: baseline; min-height: 34px; }
+#this-week { margin-top: -10px; }
 #day { flex: 1; width: auto; min-width: min(100%, 9.37em); min-height: 44px; border: 0; font-size: 1.0625rem; outline-offset: 0 !important; }
 
 .solid { min-height: 48px; padding: 0 20px; border-radius: 2px; background: var(--bone); color: #1a120b; font-size: 1.1875rem; }
@@ -67,7 +72,7 @@ input[type="date"] { appearance: none; }
 a.link { display: inline-flex; align-items: center; color: inherit; }
 .link, #admire { min-width: 44px; min-height: 44px; padding: 0; background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--faint); text-underline-offset: 5px; }
 @media (hover: hover) { .link:hover, #admire:hover { background: none; color: var(--ember); text-decoration-color: currentColor; } }
-.icon { display: grid; place-items: center; width: 44px; height: 44px; }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; outline-offset: -3px !important; }
 @media (hover: hover) { .icon:not([aria-disabled="true"]):hover { color: var(--ember); } }
 .icon[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -76,20 +81,23 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 /* One blows on a word. */
 #categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.2rem), 1fr)); gap: 2px 10px; margin-top: 8px; }
 #categories button { min-height: 52px; font-size: 1.375rem; transition: color 0.25s, text-shadow 0.25s; }
-#categories .last span { text-decoration: underline 2px var(--ember); text-underline-offset: 5px; }
+#categories span { text-decoration: underline 1px var(--faint); text-underline-offset: 5px; }
+/* The word Enter takes has an ember beside it, like those of the sheet. */
+#categories .last::after { content: ""; display: inline-block; height: 0.9em; margin-inline-start: 0.5em; border-inline-start: 3px solid var(--ember); border-radius: 2px; rotate: 14deg; vertical-align: -0.1em; }
 @media (hover: hover) { #categories button:hover { color: #ffd9a8; text-shadow: 0 0 18px rgb(255 120 30 / .75); } }
 #categories button:active { color: #fff4e0; text-shadow: 0 0 26px rgb(255 140 40); }
 
 #said { min-height: 44px; }
-#message { flex: 1; overflow-wrap: anywhere; color: var(--ember); }
+#said:has(#message:empty):has(#undo[hidden]) { min-height: 0; margin-bottom: calc(-1 * var(--gap)); }
+#message { flex: 1; overflow-wrap: anywhere; }
 #moments { margin-top: -14px; padding: 0; list-style: none; }
-#moments li { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+#moments li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 4px; }
 #moments li > span { flex: 1; min-width: 0; }
 :is(#moments, #entries) span { color: var(--dim); overflow-wrap: anywhere; }
-:is(#moments, #entries) b { display: block; font-weight: 400; color: var(--bone); }
+:is(#moments, #entries) :is(b, span:not(:has(b))) { display: block; font-weight: 400; color: var(--bone); }
 
 footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; font-size: 1rem; color: var(--dim); }
-footer p { flex-basis: 100%; }
+footer p { flex-basis: 100%; text-wrap: pretty; }
 
 #no-scene { position: absolute; left: calc(var(--covered) + 60px); top: 44px; max-width: 40ch; padding-right: 24px; }
 #admire { position: absolute; z-index: 1; right: 64px; bottom: 26px; font-size: 1.25rem; text-shadow: 0 0 5px var(--night), 0 0 12px var(--night); }
@@ -113,16 +121,21 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 /* To watch: the sheet, its title, and how much is left. */
 .admiring #words { pointer-events: none; }
 .admiring #words > :not(header), .admiring #shared { display: none; }
-/* In large text, the sheet may reach the title: it gets its own night once the smoke has lifted. */
-.admiring header { background: var(--night); box-shadow: 0 0 16px 8px var(--night); animation: night 0.4s 0.4s both; }
-@keyframes night { from { background: transparent; box-shadow: none; } }
 
 @media (max-width: 860px) {
+  html { --fire: max(42svh, 280px); }
   main { --covered: 0px; }
   #list { width: 100%; padding: 18px 22px 0; background: var(--night); }
-  #words { width: auto; min-height: 0; margin: 0; padding: 12px 22px 24px; gap: 14px; }
+  #words { width: min(100%, 464px); min-height: 0; margin: 0; padding: 12px 22px 24px; --gap: 14px; reading-flow: flex-visual; }
+  /* What the touched week holds comes before the form, which goes under the screen. */
+  #building { display: contents; }
+  #place { order: 1; }
+  #said { position: sticky; top: 0; z-index: 1; background: var(--night); box-shadow: 0 6px 8px var(--night); } /* said of what was touched lower down, it must be seen */
+  #moments { margin-top: 0; }
+  #week .icon + .icon { margin-inline-start: -10px; }
+  #words footer { order: 2; }
   /* Not dvh: the view must not change size when the browser hides its bars. The button is under the drawing, where no week is touched by mistake. */
-  #view { position: relative; height: max(42svh, 280px); }
+  #view { position: relative; height: var(--fire); }
   #scene, #over { bottom: 44px; height: calc(100% - 44px); }
   #admire { right: 22px; bottom: 0; font-size: 1.0625rem; }
   #no-scene { position: static; padding: 22px; }
@@ -132,14 +145,18 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
   .admiring #view { position: fixed; height: auto; }
   .admiring :is(#scene, #over) { bottom: 0; height: 100%; }
   .admiring #words { position: fixed; inset: auto 0 0; padding-bottom: 72px; }
-  .admiring header { animation: none; }
+  .admiring header { background: var(--night); box-shadow: 0 0 16px 8px var(--night); } /* in large text, the sheet may reach the title */
   .admiring #admire { right: auto; left: 22px; bottom: 16px; }
   main { display: flex; flex-direction: column-reverse; justify-content: flex-end; reading-flow: flex-visual; }
 }
 /* The form scrolls under the fire, so that an ember is seen catching. */
 @media screen and (max-width: 860px) and (min-height: 500px) {
   body:not(.admiring) #view:not(:has(#no-scene:not([hidden]))) { position: sticky; top: 0; z-index: 2; background: var(--night); }
-  html { scroll-padding-block: calc(max(42svh, 280px) + 10px) 8px; }
+  html { scroll-padding-block: calc(var(--fire) + 10px) 8px; }
+  #said { top: var(--fire); }
+}
+@media (min-width: 600px) and (max-width: 860px) and (min-height: 900px) {
+  html { --fire: 55svh; }
 }
 #view:has(#no-scene:not([hidden])) { height: auto; }
 /* A phone held sideways: the words beside the fire again. */
@@ -153,7 +170,7 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 }
 @media (min-width: 861px) and (max-height: 760px) {
   h1 { font-size: 2.75rem; }
-  #words { gap: 14px; padding-top: 28px; }
+  #words { --gap: 14px; padding-top: 28px; }
   #building { gap: 14px; }
 }
 /* The colours of a contrast theme, light or dark, cannot lie on the fire. */
@@ -164,13 +181,12 @@ dialog p { margin-bottom: 18px; font-size: 1.1875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   #categories button { transition: none; }
-  .admiring header { animation: none; }
 }
 /* On paper, in black on white: the sheet is drawn for it, what has burnt in black. */
 @media print {
   :root { color-scheme: only light; }
   html, body { background: none; color: #000; }
-  .admiring header { background: none; box-shadow: none; animation: none; }
+  .admiring header { background: none; box-shadow: none; }
   #words :is(button, form, footer, .row:has(input)), #admire, #view:has(#no-scene:not([hidden])), #said, .error, #list[open], #replace[open] { display: none; }
   :root body main { display: flex; flex-flow: wrap; align-items: start; gap: 24px; }
   #words, .admiring #words { position: static; flex: 1 1 260px; width: auto; min-height: 0; margin: 0; padding: 0; }

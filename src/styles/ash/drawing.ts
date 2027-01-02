@@ -5,7 +5,7 @@ import { createFire, type Camera } from "./fire.ts";
 import { LINE, middleOf, pointAt, weekAtPoint } from "./sheet.ts";
 
 const WHITE = -ROW / 2; // the sheet before there is a life: the fire has just been lit under it
-const AGES = [10, 20, 30, 40, 50, 60, 70, 80, 90];
+const AGES = Array.from({ length: 18 }, (_, k) => (k + 1) * 5);
 // A loop drawn by hand around a week, whose ends cross.
 const LOOP = `M${Array.from({ length: 40 }, (_, k) => {
   const angle = -2.2 + (k / 39) * 7;
@@ -26,17 +26,18 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
   over.innerHTML = `<g id="loop">${`<path d="${LOOP}" />`.repeat(2)}</g>${AGES.map((age) => `<text>${age}</text>`).join("")}`;
   const [loop, ...ages] = over.children;
 
-  /** Where the camera goes: the whole sheet to watch it, the chosen week to write on it. */
-  function aim({ life, week, admiring }: Shown): Camera {
+  /** Where the camera goes: the whole sheet to watch it, or while the fire climbs to today, then the chosen week to write on it. */
+  function aim({ life, week, admiring, calm }: Shown): Camera {
     const isNarrow = width < 600;
-    if (!life || admiring) {
+    const isClimbing = !calm && goal - front > ROW / 2 && week === Math.min(now, WEEKS - 1);
+    if (!life || admiring || isClimbing) {
       // To watch, the title is at the top left, or at the bottom of a narrow window: the sheet goes beside it, or the other side of it where it is larger.
       const title = !admiring ? 0 : covered ? 230 : 190;
       const [beside, apart] = [Math.min(height / 88, (width - covered) / 68), Math.min((height - title) / 88, width / 68)];
       const isBeside = !title || (covered > 0 && beside > apart);
       const zoom = isBeside ? beside : apart;
-      const spare = admiring ? Math.min(150, width - covered - 68 * zoom) : 0; // room for the button, when there is
-      return { x: isBeside && covered ? 26 : 27.6, y: 36.5 + (isBeside ? 0 : covered ? title : -title) / 2 / zoom, zoom, turn: -0.022, shift: isBeside ? (covered - spare) / 2 : 0, shade: admiring && covered ? 1 : 0 };
+      const spare = life && covered ? Math.min(150, width - covered - 68 * zoom) : 0; // room for the button, when there is
+      return { x: isBeside && covered ? 26 : 27.6, y: 36.5 + (isBeside ? 0 : covered ? title : -title) / 2 / zoom, zoom, turn: -0.022, shift: isBeside ? (covered - spare) / 2 : 0, shade: !life || !covered ? 0 : admiring ? 1 : covered * 0.72 }; // as much smoke as the sheet beside it allows: it is about to come closer
     }
     const [x, y] = middleOf(week);
     const zoom = isNarrow ? 44 : 50;
@@ -49,10 +50,11 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
     return [width / 2 + shift + (c * a + s * b) * zoom, height / 2 - (c * b - s * a) * zoom];
   };
 
-  /** The loop around the chosen week, and the ages along the right edge, of the sheet or of the view. */
+  /** The loop around the chosen week, and the ages along the right edge, of the sheet or of the view: every ten years, and every five from close by. */
   function write(seen: Camera, week: number | null) {
     const [x, y] = toView(seen, middleOf(week ?? 0));
     loop.setAttribute("transform", week === null ? "scale(0)" : `translate(${x} ${y}) scale(${seen.zoom})`);
+    const isClose = seen.zoom > 25;
     for (const [k, text] of ages.entries()) {
       let u = 54.3; // where the sheet ends
       let at = toView(seen, pointAt(u, AGES[k] + u / ROW + 0.5));
@@ -62,7 +64,8 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
         at = toView(seen, pointAt(u, AGES[k] + u / ROW + 0.5));
       }
       text.setAttribute("x", String(edge));
-      text.setAttribute("y", String(at[1] < 16 || at[1] > height - 16 ? -99 : at[1])); // whole, or not at all
+      const isSeen = at[1] > 9 && at[1] < height - (isClose && covered ? 80 : 9) && (isClose || AGES[k] % 10 === 0); // whole and away from the button, or not at all
+      text.setAttribute("y", String(isSeen ? at[1] : -99));
     }
   }
 
@@ -117,13 +120,14 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       }
       const share = (speed: number) => (calm || (!drawn && !camera) ? 1 : 1 - Math.exp(-Math.min(0.05, since) * speed));
       const glide = (key: keyof Camera, speed = 4.2) => (Math.abs(to[key] - from[key]) < 0.002 ? to[key] : from[key] + (to[key] - from[key]) * share(speed));
-      const seen = { x: glide("x"), y: glide("y"), zoom: glide("zoom"), turn: glide("turn"), shift: glide("shift"), shade: glide("shade", to.shade > from.shade ? 14 : 1.6) }; // the smoke is there before the sheet gets under the words, and lifts once it has left
+      const seen = { x: glide("x"), y: glide("y"), zoom: glide("zoom"), turn: glide("turn"), shift: glide("shift"), shade: glide("shade", to.shade > from.shade ? 30 : 1.6) }; // the smoke is there before the sheet gets under the words, and lifts once it has left
       camera = seen;
       front = calm || goal === WHITE || Math.abs(goal - front) < 0.02 ? goal : front + (goal - front) * (1 - Math.exp(-Math.min(0.05, since) * 2.4));
       drawn = time;
+      text = parseFloat(getComputedStyle(canvas).fontSize) / 17; // it may grow without a change of the window
       const near = Math.min(1, Math.max(0, (seen.zoom - 16) / 22));
       const blow = placed && life && !calm && age < 6 ? { week: weeksOf(life.birth, placed.moment)[0], age } : null;
-      fire.render({ camera: seen, front, near, text, time: calm ? 12 : time, blow, calm, printing: false });
+      fire.render({ camera: seen, front, near, text: life && !fixing ? text : 0, time: calm ? 12 : time, blow, calm, printing: false });
       write(seen, life && !admiring && !fixing ? week : null);
       loop.setAttribute("opacity", String(blow?.week === week && week <= front ? Math.max(0, 1 - age * 8, Math.min(1, age * 2 - 3)) : 1)); // nothing over the ember being born
       return !calm || camera !== seen;
@@ -139,9 +143,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       [width, height, drawn] = [w, h, 0];
       const most = Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5); // fire is soft: more would only heat the computer
       if (most !== best) sharp = best = most;
-      const look = getComputedStyle(canvas);
-      covered = parseFloat(look.getPropertyValue("--covered")) || 0;
-      text = parseFloat(look.fontSize) / 17;
+      covered = parseFloat(getComputedStyle(canvas).getPropertyValue("--covered")) || 0;
       fire.resize(w, h, sharp);
     },
   };
