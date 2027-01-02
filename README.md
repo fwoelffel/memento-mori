@@ -63,7 +63,7 @@ Everything stays in your browser, or in one file on [your own server](#host-your
 > **Safari, on a Mac as well as on an iPhone or an iPad, deletes the data of a site you have not used for a while**: after seven days of browsing without a visit to it.
 
 ## Show a life
-Export it, publish the file on a site that lets others read it (CORS), and share `https://memento-mori.fwoelffel.me/?life=<address of the file>`. Whoever opens it can try things out, but nothing they change is kept. The file holds every moment in plain text: take out what you would rather not share.
+Export it, publish the file on a site that lets others read it (CORS), and share `https://memento-mori.fwoelffel.me/?life=<address of the file>`. An `&` in the address of the file must be written `%26`. Whoever opens it can try things out, but nothing they change is kept. The file holds every moment in plain text: take out what you would rather not share.
 
 ## Host your life
 Want the same life on all your devices? A container serves the app and keeps your life in one file, on your own server. [How to host it](docs/hosting.md), with a `compose.yaml` to copy.

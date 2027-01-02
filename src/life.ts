@@ -16,13 +16,16 @@ export function weeksOf(birth: string, { start, end }: Moment): [number, number]
   return [week, week];
 }
 
+/** Whether a life can be shown: it is born, and its moments are on the plate. Past 90 years, the plate is full and still shown. */
+export const fits = ({ birth, moments }: Life, today: number) =>
+  toDay(birth) <= today && moments.every((moment) => weeksOf(birth, moment)[0] >= 0 && weeksOf(birth, moment)[1] < WEEKS);
+
 /** What keeps a birth date from being used, or null. */
 export function birthProblem(birth: string, today: number, moments: Moment[] = []): "missing" | "future" | "tooOld" | "moments" | null {
   if (!isDate(birth)) return "missing";
   if (toDay(birth) > today) return "future";
   if (weekOf(birth, today) >= WEEKS) return "tooOld";
-  const fits = (moment: Moment) => weeksOf(birth, moment)[0] >= 0 && weeksOf(birth, moment)[1] < WEEKS;
-  return moments.every(fits) ? null : "moments";
+  return fits({ birth, moments }, today) ? null : "moments";
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;

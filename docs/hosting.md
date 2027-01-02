@@ -43,7 +43,7 @@ docker compose up -d --pull always
 - **On ARM**, such as a Raspberry Pi: the published image is for x86-64 only. Replace the `image` line with `build: https://github.com/fwoelffel/memento-mori.git#main`, and update with `docker compose up -d --build`.
 - **Another user**: add `user: "1234:1234"` to the service, and give them the folder.
 - **Going back to a version**: replace `latest` with the full hash of a commit of `main`.
-- **Editing the file by hand**: the app shows the new content as soon as you come back to the page.
+- **Editing the file by hand**: the app shows the new content as soon as you come back to the page. Save it in UTF-8: in another encoding, it cannot be read.
 - **Moving an existing life**: export it from the old address, then import it into the new one.
 - **Backups**: none are made. Export your life now and then, or back up the folder.
-- **An unreadable file** is never erased: `life.unreadable.json` holds it once a new life has taken its place.
+- **An unreadable file** is set aside, byte for byte, once a new life has taken its place: `life.unreadable.json` holds the last one.

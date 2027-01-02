@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
+import { formatLife } from "./life.ts";
 import { browserStore, linkStore, serverStore } from "./store.ts";
+import { birthday, toIso, today } from "./weeks.ts";
 
 const demo = readFileSync(new URL("../public/demo-life.json", import.meta.url), "utf8");
 const open = (answer: () => Response) => linkStore("life.json", async () => answer()).load();
@@ -24,11 +26,17 @@ test("a link that gives no life says so", async () => {
     () => new Response(demo, { status: 404 }),
     () => new Response("<h1>Not found</h1>"),
     () => new Response('{"version":1,"birth":"2999-01-01","moments":[]}'),
+    () => new Response('{"version":1,"birth":"1991-05-14","moments":[{"text":"","start":"1990-06-20","end":"1990-06-26","category":"work"}]}'),
     () => {
       throw new TypeError("refused");
     },
   ])
     assert.deepEqual(await open(answer), { life: null, problem: "unopened" });
+});
+
+test("a life whose plate is full opens", async () => {
+  const life = { birth: toIso(birthday(toIso(today()), -90)), moments: [] };
+  assert.deepEqual(await open(() => new Response(formatLife(life))), { life });
 });
 
 test("a life the browser refuses to save is not replaced by the one it had", async (t) => {

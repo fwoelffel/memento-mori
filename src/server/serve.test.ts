@@ -27,12 +27,14 @@ async function start(t: TestContext) {
     await rm(folder, { recursive: true });
   });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  /** A page open on one device, whose network can be cut. */
+  /** A page open on one device, whose network can be cut, or lose the answers alone. */
   const device = () => {
-    const network = { isCut: false };
+    const network = { isCut: false, isDeaf: false };
     const store = serverStore(async (path, init) => {
       if (network.isCut) throw new TypeError("cut");
-      return fetch(base + String(path), init);
+      const answer = await fetch(base + String(path), init);
+      if (network.isDeaf) throw new TypeError("lost");
+      return answer;
     });
     return { ...store, network };
   };
@@ -87,6 +89,58 @@ test("without the server, a change is dropped and the last life known stays", as
   assert.deepEqual(await one.load(), { life: empty });
 });
 
+test("a server that does not answer is not a life changed elsewhere", async (t) => {
+  const { device } = await start(t);
+  const one = device();
+  await one.load();
+  await one.save(empty);
+  one.network.isCut = true;
+  assert.deepEqual(await Promise.all([one.load(), one.save(life), one.save(life)]), [{ life: empty, problem: "offline" }, "dropped", "dropped"]);
+  one.network.isCut = false;
+  assert.deepEqual(await Promise.all([one.load(), one.save(life)]), [{ life: empty }, "dropped"]);
+  one.network.isCut = true;
+  await one.load();
+  one.network.isCut = false;
+  assert.equal(await one.save(life), null, "back before the page knew it: the change is kept");
+  assert.deepEqual(await one.load(), { life }, "and the page is told that the server is back");
+});
+
+test("a life changed elsewhere is said so, whenever the server was out of reach", async (t) => {
+  const { device } = await start(t);
+  const [one, two] = [device(), device()];
+  await one.load();
+  await one.save(empty);
+  await two.load();
+  await one.save(life);
+  await two.load();
+  await one.save(empty);
+  two.network.isCut = true;
+  await two.load();
+  two.network.isCut = false;
+  assert.equal(await two.save(life), "outdated", "out of reach, then changed");
+
+  await two.load();
+  await one.save(life);
+  const loads = [two.load(), two.load().then(() => void (two.network.isCut = true)), two.load()];
+  const saved = two.save(empty);
+  await Promise.all(loads);
+  assert.equal(await saved, "outdated", "changed, then out of reach");
+});
+
+test("a change whose answer is lost is found again, and nobody else is blamed for it", async (t) => {
+  const { device } = await start(t);
+  const one = device();
+  await one.load();
+  await one.save(empty);
+  one.network.isDeaf = true;
+  assert.equal(await one.save(life), "dropped");
+  assert.deepEqual(await one.load(), { life: empty, problem: "offline" });
+  one.network.isDeaf = false;
+  assert.equal(await one.save({ ...empty, birth: "1990-01-01" }), "dropped", "it was made without the change before");
+  assert.deepEqual(await Promise.all([one.load(), one.save(empty)]), [{ life }, "dropped"]);
+  assert.equal(await one.save(empty), null);
+});
+
 test("an answer that is not from this server is not an empty life", async () => {
   const proxy = serverStore(async () => new Response("", { status: 200 }));
   assert.deepEqual(await proxy.load(), { life: null, problem: "offline" });
@@ -100,6 +154,19 @@ test("an unreadable file is set aside before a life takes its place", async (t) 
   await one.save(life);
   assert.equal(await readFile(file.replace("life.json", "life.unreadable.json"), "utf8"), "{oops");
   assert.equal(await readFile(file, "utf8"), formatLife(life));
+});
+
+test("a file that is not in UTF-8 is unreadable, and set aside to the byte", async (t) => {
+  for (const encoding of ["utf16le", "latin1"] as const) {
+    const { device, file } = await start(t);
+    const content = Buffer.from(formatLife({ ...life, moments: [{ ...moment, text: "Été à la mer" }] }), encoding);
+    await writeFile(file, content);
+    const one = device();
+    assert.deepEqual(await one.load(), { life: null, problem: "unreadable" }, encoding);
+    assert.deepEqual(await readFile(file), content);
+    assert.equal(await one.save(life), null);
+    assert.deepEqual(await readFile(file.replace("life.json", "life.unreadable.json")), content);
+  }
 });
 
 test("the server refuses what is not a life, and other sites", async (t) => {

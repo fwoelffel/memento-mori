@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { birthProblem, formatLife, parseLife, type Life, type Moment } from "./life.ts";
+import { birthProblem, fits, formatLife, parseLife, type Life, type Moment } from "./life.ts";
 import { toDay } from "./weeks.ts";
 
 const moment: Moment = { text: "A hike", start: "2016-06-20", end: "2016-06-26", category: "travel" };
@@ -34,4 +34,15 @@ test("a birth date must fit the plate and the moments already placed", () => {
   assert.equal(birthProblem("1937-01-01", now), "tooOld");
   assert.equal(birthProblem("1937-01-02", now), null);
   assert.equal(birthProblem("2017-01-01", now, [moment]), "moments");
+});
+
+test("a life fits the plate once it is born and has its moments there, even past 90 years", () => {
+  const now = toDay("2027-01-01");
+  const old: Life = { birth: "1937-01-01", moments: [moment] };
+  assert.ok(fits(life, now));
+  assert.ok(fits(old, now));
+  assert.ok(!fits({ ...life, birth: "2027-01-02", moments: [] }, now));
+  assert.ok(!fits({ ...life, birth: "9999-01-01", moments: [] }, now));
+  assert.ok(!fits({ ...life, birth: "2017-01-01" }, now));
+  assert.ok(!fits({ ...old, moments: [{ ...moment, start: "2027-01-01", end: "2027-01-07" }] }, now));
 });
