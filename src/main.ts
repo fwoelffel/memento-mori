@@ -1,14 +1,10 @@
 import { birthProblem, CATEGORIES, fits, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
 import { browserStore, LIFE, linkStore, read, serverStore, write, type Problem } from "./store.ts";
-import { style } from "./styles/bricks/index.ts";
-import type { Drawing, Shown } from "./styles/index.ts";
+import { bricks, isStyle, loadStyle, type Drawing, type Shown, type Style, type StyleName } from "./styles/index.ts";
 import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan } from "./weeks.ts";
 import { isLanguage, WORDS, type Language } from "./words.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-
-document.head.append(Object.assign(document.createElement("style"), { textContent: style.css }));
-document.body.hidden = false;
 
 // ?life=<path or address> shows the life of that file, and never touches the one that is kept.
 const link = new URLSearchParams(location.search).get("life");
@@ -17,11 +13,15 @@ const isServed = import.meta.env.MODE === "server";
 const store = link ? linkStore(link) : isServed ? serverStore() : browserStore();
 const DEMO = "demo-life.json";
 const LANGUAGE = "memento-mori:language";
+const STYLE = "memento-mori:style";
 
 const chosen = read(LANGUAGE);
 let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
-const wordsIn = (spoken: Language) => ({ ...WORDS[spoken], ...style.words[spoken] });
-let words = wordsIn(language);
+const remembered = read(STYLE);
+let styleName: StyleName = isStyle(remembered) ? remembered : "bricks"; // the one asked for, perhaps still on its way
+let style: Style = bricks;
+const wordsNow = () => ({ ...WORDS[language], ...style.words[language] });
+let words = wordsNow();
 let life: Life | null = null;
 let misfit: Life | null = null; // the life that is kept, while it cannot be shown: its date of birth must be corrected first
 let isLoaded = false;
@@ -137,11 +137,12 @@ function momentLine(moment: Moment): HTMLLIElement {
   if (moment.text) text.append(Object.assign(document.createElement("b"), { textContent: moment.text }));
   text.append(words.categories[moment.category]);
   const remove = line.querySelector("button")!;
-  remove.ariaLabel = words.remove(momentName(moment));
+  const wait = life ? weeksOf(life.birth, moment)[0] - thisWeek(life) : 0;
+  remove.ariaLabel = words.remove(momentName(moment), wait);
   remove.addEventListener("click", ({ timeStamp }) => {
     if (!life) return;
     takenOut = timeStamp;
-    void change({ ...life, moments: life.moments.filter((other) => other !== moment) }, words.removed(momentName(moment)));
+    void change({ ...life, moments: life.moments.filter((other) => other !== moment) }, words.removed(momentName(moment), wait));
     render();
     $("undo").focus();
   });
@@ -175,6 +176,7 @@ function render() {
   document.title = words.title;
   $("language").textContent = language === "fr" ? "English" : "Français";
   $("language").lang = language === "fr" ? "en" : "fr";
+  $("style").textContent = words.styles[otherStyle()];
   const isShut = !life && (!isLoaded || !!link || problem === "offline"); // nothing to show, and nothing to start
   $("setup").hidden = !setup || isShut;
   $("building").hidden = setup;
@@ -241,22 +243,56 @@ function render() {
 
 // ---------- The drawing
 const view = $("view");
-const canvas = $<HTMLCanvasElement>("scene");
+let canvas = $<HTMLCanvasElement>("scene");
 const over = document.querySelector<SVGSVGElement>("#over")!;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const clock = () => performance.now() / 1000;
 let drawing: Drawing | null = null;
+let printing = false;
 let laidFrom: { life: Life | null; now: number; drawing: Drawing | null } = { life: null, now: 0, drawing: null }; // a life is replaced, never changed in place: comparing it is enough
-const shown = (): Shown => ({ life, week, fixing, admiring, placed, calm: calm.matches, time: clock() });
+const shown = (): Shown => ({ life, week, fixing, admiring, placed, calm: calm.matches, printing, time: clock() });
 
 function start() {
   try {
     drawing = style.draw(canvas, over);
-    drawing.resize(view.clientWidth, view.clientHeight);
+    drawing.resize(canvas.clientWidth, canvas.clientHeight);
   } catch (error) {
     console.error(error);
-    $("no-scene").hidden = false;
   }
+  $("no-scene").hidden = !!drawing;
+}
+
+/** Puts a style on the page, which keeps all the rest: the week, the words being typed, what can be undone. */
+function wear(next: Style) {
+  style = next;
+  words = wordsNow();
+  sheet.textContent = style.css;
+  document.body.hidden = false;
+  document.documentElement.className = ""; // the colours the page opened on
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = getComputedStyle(document.documentElement).backgroundColor;
+  for (const [k, button] of [...$("categories").children].entries()) button.innerHTML = `${style.picture(CATEGORIES[k])}<span></span>`;
+  // A canvas keeps the first context it gives, and draws no more once it is released: each drawing has its own.
+  const old = canvas;
+  canvas = old.cloneNode() as HTMLCanvasElement;
+  old.replaceWith(canvas);
+  if (drawing) old.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+  drawing = null;
+  over.replaceChildren();
+  listen(canvas);
+  start();
+}
+
+/** A phone takes the graphics away from a page left in the background. */
+function listen(to: HTMLCanvasElement) {
+  to.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    if (to === canvas) drawing = null;
+  });
+  to.addEventListener("webglcontextrestored", () => {
+    if (to !== canvas) return;
+    start();
+    render();
+  });
 }
 
 let asked = 0;
@@ -294,7 +330,7 @@ function place(category: Category) {
   const moment: Moment = { text: field.value.trim(), start: toIso(first), end: toIso(end), category };
   last = category;
   placed = { moment, start: clock() };
-  void change({ ...life, moments: [...life.moments, moment] }, words.placed(momentName(moment)));
+  void change({ ...life, moments: [...life.moments, moment] }, words.placed(momentName(moment), week - thisWeek(life)));
   field.value = "";
   render();
 }
@@ -302,7 +338,6 @@ function place(category: Category) {
 for (const category of CATEGORIES) {
   const button = document.createElement("button");
   button.type = "button";
-  button.innerHTML = `${style.picture(category)}<span></span>`;
   button.addEventListener("click", () => place(category));
   $("categories").append(button);
 }
@@ -393,7 +428,7 @@ addEventListener("keydown", (event) => {
   if (event.key === "Escape" && admiring) $("admire").click();
 });
 view.addEventListener("click", (event) => {
-  if (!life || fixing || (event.target as Element).closest("button")) return;
+  if (!life || fixing || event.target !== canvas) return;
   const box = canvas.getBoundingClientRect();
   const at = drawing?.weekAt(event.clientX - box.left, event.clientY - box.top) ?? null;
   if (at === null) return;
@@ -409,12 +444,37 @@ $("all").addEventListener("click", () => {
 list.addEventListener("close", () => $("entries").replaceChildren()); // thousands of elements would slow down every render()
 $("language").addEventListener("click", () => {
   language = language === "fr" ? "en" : "fr";
-  words = wordsIn(language);
   write(LANGUAGE, language);
+  words = wordsNow();
+  reword();
+});
+
+/** Everything that was said is said again in other words, or no more. */
+function reword() {
   say("");
   clearErrors();
   if (misfit) checkBirth();
   render();
+}
+
+const otherStyle = (): StyleName => (styleName === "bricks" ? "ash" : "bricks");
+/** The style on the page stays until the next one is there. Only the last one asked for counts. */
+$("style").addEventListener("click", async () => {
+  const before = styleName;
+  const name = (styleName = otherStyle());
+  render();
+  const next = await loadStyle(name).catch(() => null);
+  if (styleName !== name) return;
+  if (!next) {
+    styleName = before;
+    render();
+    return say(words.notStyled);
+  }
+  write(STYLE, name);
+  if (next === style) return;
+  wear(next);
+  reword();
+  $("style").scrollIntoView({ block: "nearest" });
 });
 
 // ---------- A life in a file
@@ -476,18 +536,9 @@ function followDay() {
 document.addEventListener("visibilitychange", followDay);
 addEventListener("focus", followDay);
 
-// A phone takes the graphics away from a page left in the background.
-canvas.addEventListener("webglcontextlost", (event) => {
-  event.preventDefault();
-  drawing = null;
-});
-canvas.addEventListener("webglcontextrestored", () => {
-  start();
-  render();
-});
 calm.addEventListener("change", wake);
 new ResizeObserver(([{ contentRect }]) => {
-  drawing?.resize(view.clientWidth, view.clientHeight); // it empties the canvas
+  drawing?.resize(canvas.clientWidth, canvas.clientHeight); // it empties the canvas
   over.setAttribute("viewBox", `0 0 ${contentRect.width} ${contentRect.height}`); // on paper, it follows the size of the picture
   drawNow();
 }).observe(view);
@@ -495,11 +546,20 @@ matchMedia("(min-resolution: 1.5dppx)").addEventListener("change", wake); // on 
 let scrolled = 0; // on paper the page is shorter: Chrome and Safari would leave it at the top
 addEventListener("beforeprint", () => {
   scrolled = scrollY;
+  printing = true;
   drawNow();
 });
-addEventListener("afterprint", () => requestAnimationFrame(() => scrollTo(0, scrolled))); // not at once: Firefox still holds the page of the paper
+addEventListener("afterprint", () => {
+  printing = false;
+  requestAnimationFrame(() => scrollTo(0, scrolled)); // not at once: Firefox still holds the page of the paper
+  wake();
+});
 
-start();
+const sheet = document.head.appendChild(document.createElement("style"));
+const opening = await loadStyle(styleName).catch(() => null); // one that cannot be downloaded leaves the bricks
+if (!opening) styleName = "bricks";
+wear(opening ?? bricks);
 say("");
 render();
 await open();
+if (!opening) say(words.notStyled);

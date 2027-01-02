@@ -1,4 +1,5 @@
 import type { Category } from "./life.ts";
+import type { StyleName } from "./styles/index.ts";
 
 /** The words each style chooses for itself: what it calls a week, a moment and a whole life. The others are here. */
 export type StyleWords = {
@@ -20,9 +21,10 @@ export type StyleWords = {
   present: string;
   future: string;
   hint: string;
-  placed(name: string): string;
-  removed(name: string): string;
-  remove(name: string): string;
+  /** `wait`: in how many weeks that one comes, none once it is there. */
+  placed(name: string, wait: number): string;
+  removed(name: string, wait: number): string;
+  remove(name: string, wait: number): string;
   /** What the drawing shows, for who cannot see it. */
   plate(lived: number, moments: number): string;
   offPlate(birth: string): string;
@@ -68,6 +70,9 @@ const en = {
     const has = (n: number) => (n === 0 ? "has no moments" : n === 1 ? "has 1 moment" : `has ${n.toLocaleString("en")} moments`);
     return `Put the life of this file in place of yours? It ${has(theirs)}. Yours, which ${has(yours)}, will be replaced.`;
   },
+  /** The button that leads to each style. */
+  styles: { bricks: "Light style: Bricks", ash: "Dark style: Ash" } as Record<StyleName, string>,
+  notStyled: "This style could not be downloaded. Try again.",
   categories: { family: "Family", love: "Love", studies: "Studies", work: "Work", travel: "Travel", other: "Other" } as Record<Category, string>,
 };
 
@@ -109,6 +114,8 @@ const fr: typeof en = {
     const has = (n: number) => (n === 0 ? "n’a aucun moment" : n === 1 ? "a 1 moment" : `a ${n.toLocaleString("fr")} moments`);
     return `Mettre la vie de ce fichier à la place de la tienne\u00a0? Elle ${has(theirs)}. La tienne, qui ${has(yours)}, sera remplacée.`;
   },
+  styles: { bricks: "Style clair\u00a0: Briques", ash: "Style sombre\u00a0: Cendre" },
+  notStyled: "Ce style n’a pas pu être téléchargé. Réessaie.",
   categories: { family: "Famille", love: "Amour", studies: "Études", work: "Travail", travel: "Voyage", other: "Autre" },
 };
 

@@ -1,5 +1,6 @@
 /* What holds in every style. The sheet of the style comes after it, with the script: until then the page is hidden, on the sky of bricks.css. */
 html { background: #8ed0f2; }
+html.ash { background: #070504; color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }

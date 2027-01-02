@@ -18,6 +18,12 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/page.css" />
+    <script>
+      // A page remembered dark must not open on the sky: page.css holds its colour until its sheet is there.
+      try {
+        if (localStorage.getItem("memento-mori:style") === "ash") document.documentElement.className = "ash";
+      } catch {} // a browser that keeps nothing remembers no style either
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body hidden>
@@ -88,6 +94,7 @@
           <input type="file" id="file" accept=".json,application/json" hidden />
           <button type="button" class="link" id="fix-birth" data-t="fixBirth"></button>
           <button type="button" class="link" id="language"></button>
+          <button type="button" class="link" id="style"></button>
         </footer>
       </div>
 
