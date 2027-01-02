@@ -74,7 +74,7 @@ async function open() {
   if (loaded.life && loaded.life.birth !== life?.birth) choose(thisWeek(loaded.life)); // the same number would be another week
   const wasOnlyHere = problem === "notSaved";
   // Rather than what became of the last change. One that is there after all was kept: only the answer of the server was lost.
-  const isStanding = $("message").textContent === standing() || isSame(loaded.life, refused);
+  const isStanding = (!!standing() && $("message").textContent.startsWith(standing())) || isSame(loaded.life, refused);
   isLoaded = true;
   ({ life, problem } = loaded);
   if (wasOnlyHere) say(words.outdated);
@@ -253,6 +253,7 @@ let laidFrom: { life: Life | null; now: number; drawing: Drawing | null } = { li
 const shown = (): Shown => ({ life, week, fixing, admiring, placed, calm: calm.matches, printing, time: clock() });
 
 function start() {
+  for (const left of view.querySelectorAll("canvas")) if (left !== canvas) left.remove(); // of a drawing lost while it was being printed
   try {
     drawing = style.draw(canvas, over);
     drawing.resize(canvas.clientWidth, canvas.clientHeight);
@@ -459,6 +460,8 @@ function reword() {
   render();
 }
 
+/** What is still wrong matters more: it is said first. */
+const sayNotStyled = () => say(problem ? `${standing()} ${words.notStyled}` : words.notStyled);
 const otherStyle = (): StyleName => (styleName === "bricks" ? "ash" : "bricks");
 /** The style on the page stays until the next one is there. Only the last one asked for counts. */
 $("style").addEventListener("click", async () => {
@@ -470,13 +473,14 @@ $("style").addEventListener("click", async () => {
   if (!next) {
     styleName = before;
     render();
-    return say(words.notStyled);
+    return sayNotStyled();
   }
   write(STYLE, name);
   if (next === style) return;
+  if (list.open) list.close(); // its entries hold the pictures of the other style
   wear(next);
   reword();
-  $("style").scrollIntoView({ block: "nearest" });
+  if (!document.activeElement?.matches("input")) $("style").scrollIntoView({ block: "nearest" }); // one may have gone back to writing
 });
 
 // ---------- A life in a file
@@ -563,4 +567,4 @@ wear(opening ?? bricks);
 say("");
 render();
 await open();
-if (!opening) say(words.notStyled);
+if (!opening) sayNotStyled();

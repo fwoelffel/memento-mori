@@ -126,20 +126,21 @@ The fire is the only light and the only colour. The words lie in what it does no
 
 They live in `ash.css`. The colours of the paper, of the ash and of the fire are in the shader of `fire.ts`, which ends on the night of the page: change them together. `src/page.css` holds the night too, for the opening.
 
-**The Worst Light Rule.** The words stand on a fire that moves: their contrast is measured against the brightest picture, when a moment catches, and stays above 4.5:1. The shade behind them (`#view::after`) is there for that.
+**The Worst Light Rule.** The words stand on a fire that moves: their contrast is measured against the brightest picture, when a moment catches, and stays above 4.5:1. The smoke they lie in is there for that: the shader (`lit`) puts out what is behind the words, the button in the corner and the ages.
 
 ## Typography
 Averia Serif Libre, the average of many typefaces, whose edges look worn. Light for the title, regular for everything else: size makes the order, never weight. `3.5rem` for the title (`2.75rem` in a low window, `2rem` on a phone), `1.375rem` to `1.5rem` for the week and the six words, `1.0625rem` for the rest, `1rem` at least.
 
 ## Layout
-- **The fire fills the window**, and the words lie over its left. To watch it burn, they go, save for the title and what is left.
+- **The fire fills the window**, and the words lie over its left. To watch it burn, they go, save for the title and what is left, and the whole sheet goes beside these or the other side of them, wherever it is larger.
+- **The list** takes the place of the words, and the fire goes on beside it.
 - **860 px wide or less**: the fire first, `42svh` high, and it stays in sight (sticky) while the words scroll under it. "Watch it burn" has its own bar below, where no week is touched by mistake.
 - **A phone held sideways**: the words beside the fire again.
 - **On paper**: the whole sheet, whatever the window, its ash in black ink and its moments left white. The chosen week and its moments are written above it.
 
 ## Components
 - **A moment**: a stroke of handwriting on its week, one for each, up to four, and a fifth across. What lasted runs along the line. It glows in the ash, and is in pencil on the paper.
-- **The chosen week**: a loop drawn by hand, light with a black casing, to be seen on the fire as on the paper.
+- **The chosen week**: a loop drawn by hand, light with a black casing, to be seen on the fire as on the paper. It goes out while an ember is being born under it.
 - **The ages**, every ten years, on the right edge of the sheet or of the view.
 - **The six words**: a category is a word, large, without a picture. It warms up under the pointer. The last one used is underlined: it is what Enter takes.
 - **Field**: a line to write on.

@@ -3,8 +3,8 @@ import { ROW, WEEKS, YEARS } from "../../weeks.ts";
 import { LINE, middleOf, pointAt } from "./sheet.ts";
 
 /** Draws the sheet and its fire with WebGL 2: one shader for the whole view, and the sparks. */
-/** `x`, `y`: the point of the sheet in the middle of the view, which `shift` moves aside, in pixels. `zoom`: pixels a week. */
-export type Camera = { x: number; y: number; zoom: number; turn: number; shift: number };
+/** `x`, `y`: the point of the sheet in the middle of the view, which `shift` moves aside, in pixels. `zoom`: pixels a week. `shade`: how far from the left the words are, in pixels. */
+export type Camera = { x: number; y: number; zoom: number; turn: number; shift: number; shade: number };
 export type Seen = {
   camera: Camera;
   /** How many weeks have burnt. */
@@ -21,17 +21,23 @@ export type Seen = {
 // The waves of `sheet.ts`, written again.
 const SHARED = `#version 300 es
 precision highp float; precision highp int;
-uniform vec2 uSize, uHearth; uniform vec4 uCam; uniform float uTurn, uTime, uFront, uBlowAge; uniform vec3 uBlow; // where, and 1 on the ash or 2 on the paper
+uniform vec2 uSize, uHearth; uniform vec4 uCam; uniform float uShade, uNear, uDpr, uTurn, uTime, uFront, uBlowAge; uniform vec3 uBlow; // where, and 1 on the ash or 2 on the paper
 const float H = ${LINE};
 vec2 place(vec2 p) {
   float swell = (2.4*sin(p.x*.083+1.3+p.y*.02) + 1.3*sin(p.x*.19-p.y*.035+4.) + .55*sin(p.x*.43+p.y*.06)) * (1.-smoothstep(52.,72.,p.y));
   return vec2(p.x + .4*sin(p.y*.3) + .28*sin(p.y*.71+2.), p.y/H + swell);
 }
-mat2 turned(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }`;
+mat2 turned(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+/** The smoke the words lie in: at the left, around the button in the corner, and behind the ages. c: pixels of the page, from its bottom left. n: how far it drifts. */
+float lit(vec2 c, float n) {
+  float wide = uSize.x/uDpr, k = min(1., wide/1150.), right = wide - c.x, edge = uShade*1.7 - 266., margin = min(120., wide*.16), corner = wide < 861. ? 130. : 205.;
+  float words = smoothstep(edge, edge + 230.*k, c.x - 190.*k*n) * smoothstep(corner, corner + 195.*k, length(vec2(right*.8, c.y*1.6)) - 130.*k*n);
+  return mix(1., words, min(1., uShade/60.)) * mix(1., smoothstep(0., margin, right - margin*.5*n), uNear);
+}`;
 
 const SHEET = `${SHARED}
 uniform sampler2D uNoise, uMarks, uGlow;
-uniform float uNear, uCalm, uTarget, uPrint, uLit;
+uniform float uCalm, uTarget, uPrint, uLit;
 out vec4 o;
 vec4 n4(vec2 p) { return texture(uNoise, p); }
 float fbm(vec2 p) { return n4(p).r*.5 + n4(p*2.03+.17).g*.27 + n4(p*4.1+.4).b*.15 + n4(p*8.3+.7).a*.08; }
@@ -85,9 +91,10 @@ void main() {
   int bits = m.r < 0. ? 0 : int(m.r*255.+.5); float g = m.a;
   vec2 l = vec2(q.x - float(c.x) - .5, (line - float(c.y) - .5)*H) + (g3.rg-.5)*.07;
   float dash = m.r < 0. ? 0. : ink(abs(l.y+.27), .013) * ink(max(abs(l.x)-.36, 0.), .01);
-  float stroke = bits > 0 ? strokes(l, bits, g, q) : 9.;
   bool isTarget = float(c.y*52 + c.x) == uTarget;
   float a = uBlowAge;
+  if (isTarget && uBlow.z < 1.5 && a < .2 && (bits & 15) > 0) bits--; // the week as it was, until it catches
+  float stroke = bits > 0 ? strokes(l, bits, g, q) : 9.;
 
   if (uPrint > .5) { // black ink on a white page: the ash prints, the paper does not
     float mark = ink(stroke, mix(.055, .035, uNear));
@@ -124,11 +131,11 @@ void main() {
     paper = mix(paper, paper*vec3(.76,.52,.30), exp(-h/3.2)*.7);
     paper = mix(paper, vec3(.05,.026,.014), smoothstep(.36, .96, scorch + (g3.g-.5)*.3));
     float light = (.55*under*(1.35/(1.+h*h*.10) + .10*exp(-h*.06)) + hearth*under*mix(1.3, .55, uNear)) * clamp(1. - relief*.9, .1, 2.);
-    col = paper * (light*vec3(1.,.60,.31) + vec3(.235,.225,.215)*mix(1.25, 1., uNear)*(1.-relief*.5)*(.8+.3*g1.b));
+    col = paper * (light*vec3(1.,.60,.31) + vec3(.52,.475,.415)*mix(1., .78, uNear)*(1.-relief*.5)*(.86+.24*g1.b));
     col += paper * (torchlight*vec3(.62,.36,.16) + lamp*vec3(.20,.18,.15)*(1.-relief*.6));
     col *= 1. - .62*dash*(.7+.5*g3.a);
     if (bits > 0) { // what is hoped for, in pencil
-      float drawn = isTarget ? smoothstep(-.5, .5, a*1.5 - .55 - l.x) : 1.;
+      float drawn = isTarget && ((bits & 15) < 2 || l.x > float(min(bits & 15, 4) - 2)*.095) ? smoothstep(-.5, .5, a*1.5 - .55 - l.x) : 1.;
       col = mix(col, col*.10 + .006, ink(stroke, mix(.055, .026, uNear)) * drawn * (.62 + .5*n4(p*2.1).r));
     }
   }
@@ -156,7 +163,7 @@ void main() {
     heat += exp(-h/.5) * wave * .5;
     if (bits > 0) { // the moments: writing that never goes out
       float life = .88 + .12*sin(t*(1.1+g) + g*40.), wide = mix(.085, .040, uNear);
-      float young = isTarget ? smoothstep(.16,.26,a) * (1. + 1.6*exp(-max(a-.2,0.)*1.0)) : 1.;
+      float young = isTarget && a > .2 ? 1. + 2.6*exp((.2-a)*.9) : 1.;
       float crust = mix(1., .62 + .75*n4(p*.75 + vec2(0., t*.012)).r, uNear);
       k *= 1. - .55*exp(-stroke*stroke/.03)*young*uNear; // burnt deeper around
       heat += (exp(-pow(stroke/wide, 2.))*2.05*crust + exp(-stroke*stroke/.011)*.50) * life * (1. + wave*.9) * young;
@@ -188,24 +195,25 @@ void main() {
   }
   // The breath: the week catches at once.
   if (torch > .005 && uBlow.z < 1.5) {
-    vec2 w = vec2(v.x, v.y+.25); float up = max(w.y, 0.), wide = .8*(1.-exp(-a*9.)) + .13*up;
+    vec2 w = vec2(v.x, v.y+.25); float up = max(w.y, 0.), wide = (.8*(1.-exp(-a*9.)) + .13*up) * mix(.55, 1., smoothstep(-.35, .6, w.y));
     float high = 7.2*smoothstep(.1,.4,a)*exp(-max(a-.45,0.)*.9) + .4;
-    w.x += (n4(vec2(up*.05 - t*.5, .7)).r-.5)*up*.75;
+    w.x += (n4(vec2(up*.03 - t*.42, .7)).r-.5)*up*.5;
     float lick = n4(vec2(w.x*.16, up*.075 - t*.62)).r*.6 + n4(vec2(w.x*.37+.4, up*.17 - t*1.1)).g*.4;
-    float body = smoothstep(0.,.38, lick*1.25 - .05 - .62*up/high - .42*pow(abs(w.x)/max(wide,.05), 2.)) * smoothstep(-.35,.05,w.y);
-    col += hot(body*(1.1 + torch*.55)) * body * min(1., torch*1.4) + hot(1.9)*exp(-vd*vd/.30)*torch*.9;
+    float body = smoothstep(0.,.38, lick*1.25 - .05 - .62*up/high - .42*pow(abs(w.x)/max(wide,.05), 2.)) * smoothstep(-.4,.3,w.y) * (1. - smoothstep(.7, 1.05, up/high));
+    col += hot(body*(1.1 + torch*.55)) * body * min(1., torch*1.4) + hot(1.3)*exp(-vd*vd/.16)*torch*.35;
     col += vec3(1.,.42,.13) * torch * (.30*exp(-vd*.50) + .06*exp(-vd*.15));
   }
+  col *= lit(gl_FragCoord.xy/uDpr, n4(p*vec2(.03,.045)+.37).r);
   col = 1. - exp(-col*1.32);
   col = max(pow(col, vec3(1./1.55)), vec3(.0275, .0196, .0157)); // --night of ash.css
-  col += (texture(uNoise, gl_FragCoord.xy/256. + fract(t*vec2(3.1,1.7))*(1.-uCalm)).a - .5) * .018;
+  col += (fract(52.98*fract(dot(gl_FragCoord.xy + 5.588*mod(floor(t*30.), 64.)*(1.-uCalm), vec2(.0671, .0058)))) - .5) * .014; // grain, and no bands in the dark
   o = vec4(col, 1.);
 }`;
 
 // Each spark is a function of time: nothing to keep from one picture to the next.
 const SPARKS = 420;
 const SPARK = `${SHARED}
-uniform float uDpr, uLit; out float vH;
+uniform float uLit; out float vH;
 float h(float n) { return fract(sin(n*91.345+3.1)*47453.5453); }
 void main() {
   float i = float(gl_VertexID), a = h(i), b = h(i+.37), e = h(i+.71), g = h(i+.13), life; vec2 p;
@@ -218,8 +226,8 @@ void main() {
     float an = 1.57 + (a-.5)*2.7, v = 4. + 17.*g*g + 3.*b;
     p = uBlow.xy + vec2(cos(an), sin(an))*v*(1.-exp(-2.1*t))/2.1 + vec2(sin(t*5.+a*30.)*.35*t, 1.5*t*b - .25*t*t);
   }
-  vH = life;
   vec2 r = turned(-uTurn) * (p - uCam.xy)*uCam.z + vec2(uCam.w, 0.);
+  vH = life *= lit((r + uSize*.5)/uDpr, .5);
   gl_Position = vec4(r/(uSize*.5), 0., 1.);
   gl_PointSize = life > 0. ? uDpr*(2.2 + (i < 110. ? 3.2 : 5.6)*e*e*life)*mix(.8, 1.5, smoothstep(8.,40.,uCam.z/uDpr)) : 0.;
 }`;
@@ -335,8 +343,7 @@ export function createFire(canvas: HTMLCanvasElement) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, ROW, YEARS, 0, gl.RGBA, gl.FLOAT, glow);
     },
     render({ camera, front, near, time, blow, calm, printing }: Seen) {
-      const isLit = front > 0 && front < WEEKS;
-      const hearth = pointAt(Math.max(0, front) % ROW, Math.floor(Math.max(0, front) / ROW) + 0.75 + (Math.max(0, front) % ROW) / ROW);
+      const hearth = pointAt(front - Math.floor(front / ROW) * ROW, 0.75 + front / ROW);
       gl.viewport(0, 0, canvas.width, canvas.height);
       for (const { made, at } of calm || printing ? [sheet] : [sheet, sparks]) {
         gl.useProgram(made);
@@ -345,7 +352,10 @@ export function createFire(canvas: HTMLCanvasElement) {
         gl.uniform1f(at("uTurn"), camera.turn);
         gl.uniform1f(at("uTime"), time % 3600);
         gl.uniform1f(at("uFront"), front);
-        gl.uniform1f(at("uLit"), isLit ? 1 : 0);
+        gl.uniform1f(at("uLit"), front < WEEKS ? 1 : 0);
+        gl.uniform1f(at("uShade"), camera.shade);
+        gl.uniform1f(at("uDpr"), dpr);
+        gl.uniform1f(at("uNear"), near);
         gl.uniform2f(at("uHearth"), ...hearth);
         gl.uniform1f(at("uBlowAge"), blow?.age ?? 99);
         if (blow) gl.uniform3f(at("uBlow"), ...middleOf(blow.week), blow.week > front ? 2 : 1);
@@ -353,7 +363,6 @@ export function createFire(canvas: HTMLCanvasElement) {
         if (made === sheet.made) {
           gl.disable(gl.BLEND);
           for (const [unit, name] of ["uNoise", "uMarks", "uGlow"].entries()) gl.uniform1i(at(name), unit);
-          gl.uniform1f(at("uNear"), near);
           gl.uniform1f(at("uCalm"), calm ? 1 : 0);
           gl.uniform1f(at("uPrint"), printing ? 1 : 0);
           gl.uniform1f(at("uTarget"), blow?.week ?? -1);
@@ -361,7 +370,6 @@ export function createFire(canvas: HTMLCanvasElement) {
         } else {
           gl.enable(gl.BLEND);
           gl.blendFunc(gl.ONE, gl.ONE);
-          gl.uniform1f(at("uDpr"), dpr);
           gl.drawArrays(gl.POINTS, 0, SPARKS);
         }
       }

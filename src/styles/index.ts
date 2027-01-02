@@ -48,5 +48,6 @@ const STYLES = {
 } satisfies Record<string, () => Promise<Style>>;
 export type StyleName = keyof typeof STYLES;
 export const isStyle = (value: unknown): value is StyleName => typeof value === "string" && Object.hasOwn(STYLES, value);
-export const loadStyle = (name: StyleName) => STYLES[name]();
+/** A download that never answers has failed too: at opening, the page waits for it. */
+export const loadStyle = (name: StyleName) => Promise.race([STYLES[name](), new Promise<never>((_, fail) => setTimeout(fail, 10_000))]);
 export { bricks };

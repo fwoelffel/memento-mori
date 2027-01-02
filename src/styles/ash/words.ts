@@ -8,13 +8,13 @@ const en: StyleWords = {
   thisWeek: "Back to the fire",
   admire: "Watch it burn",
   back: "Come closer",
-  all: "All my embers",
-  imported: "The life of the file is burning here now.",
+  all: "All my marks",
+  imported: "The life in this file now burns here.",
   noScene: "This browser cannot draw the fire (WebGL 2 is missing). Everything else works, in words.",
   past: "What still glows from those days…",
   present: "This week, while it burns…",
   future: "Before the fire gets there, I would like…",
-  mine: "Watch my own life burn",
+  mine: "See my own life",
   offPlate: (birth) => `This date is not on your sheet: it holds 90 years from ${birth}.`,
   birthTooOld: "The sheet holds 90 years, and this date is further back.",
   birthMoments: "Some of your moments would fall off the sheet with this date.",
@@ -24,10 +24,10 @@ const en: StyleWords = {
     return `${n.toLocaleString("en")} ${n === 1 ? "week" : "weeks"} in ashes.\n${left === 0 ? "The last one is burning." : `${left.toLocaleString("en")} still white.`}`;
   },
   plate: (lived, moments) => `The sheet. ${en.lived(lived)} ${moments.toLocaleString("en")} ${moments === 1 ? "moment" : "moments"}.`,
-  hint: "Touch what it was to blow on it, with or without words. Enter takes the underlined one.",
+  hint: "Write if you like, then touch a word. Enter takes the underlined one.",
   placed: (name, wait) => (wait > 0 ? `${name}: written. The fire gets there in ${wait.toLocaleString("en")} ${wait === 1 ? "week" : "weeks"}.` : `${name}: the ember has caught.`),
-  removed: (name, wait) => (wait > 0 ? `${name}: rubbed out.` : `${name}: put out. The ash stays.`),
-  remove: (name, wait) => (wait > 0 ? `Rub out ${name}` : `Put out ${name}`),
+  removed: (name, wait) => (wait > 0 ? `${name}: erased.` : `${name}: put out. The ash stays.`),
+  remove: (name, wait) => (wait > 0 ? `Erase ${name}` : `Put out the ember: ${name}`),
 };
 
 const fr: StyleWords = {
@@ -37,13 +37,13 @@ const fr: StyleWords = {
   thisWeek: "Revenir au feu",
   admire: "Regarder brûler",
   back: "S’approcher",
-  all: "Toutes mes braises",
-  imported: "C’est la vie du fichier qui brûle ici, maintenant.",
+  all: "Toutes mes traces",
+  imported: "La vie de ce fichier brûle ici, maintenant.",
   noScene: "Ce navigateur ne sait pas dessiner le feu (il lui manque WebGL 2). Tout le reste fonctionne, en mots.",
   past: "Ce qui couve encore de ces jours-là…",
   present: "Cette semaine, pendant qu’elle brûle…",
   future: "Avant que le feu n’arrive, j’aimerais…",
-  mine: "Voir brûler ma propre vie",
+  mine: "Voir ma propre vie",
   offPlate: (birth) => `Cette date n’est pas sur ta feuille, qui tient 90 ans à partir du ${birth}.`,
   birthTooOld: "La feuille tient 90 ans, et cette date est plus ancienne.",
   birthMoments: "Avec cette date, certains de tes moments sortiraient de la feuille.",
@@ -53,10 +53,10 @@ const fr: StyleWords = {
     return `${n.toLocaleString("fr")} ${n < 2 ? "semaine" : "semaines"} en cendre.\n${left === 0 ? "La dernière brûle." : `${left.toLocaleString("fr")} encore ${left === 1 ? "blanche" : "blanches"}.`}`;
   },
   plate: (lived, moments) => `La feuille. ${fr.lived(lived)} ${moments.toLocaleString("fr")} ${moments < 2 ? "moment" : "moments"}.`,
-  hint: "Touche ce que c’était pour souffler dessus, avec ou sans mots. Entrée prend le mot souligné.",
+  hint: "Écris si tu veux, puis touche un mot. Entrée prend le mot souligné.",
   placed: (name, wait) => (wait > 0 ? `${name}\u00a0: écrit. Le feu y sera dans ${wait.toLocaleString("fr")} ${wait === 1 ? "semaine" : "semaines"}.` : `${name}\u00a0: la braise a pris.`),
   removed: (name, wait) => (wait > 0 ? `${name}\u00a0: gommé.` : `${name}\u00a0: éteint. La cendre reste.`),
-  remove: (name, wait) => (wait > 0 ? `Gommer ${name}` : `Éteindre ${name}`),
+  remove: (name, wait) => (wait > 0 ? `Gommer ${name}` : `Éteindre la braise\u00a0: ${name}`),
 };
 
 export const WORDS = { en, fr };

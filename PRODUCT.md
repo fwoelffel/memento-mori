@@ -79,10 +79,10 @@ In French: plate, *plaque*; stud, *picot*; week, *semaine*; moment, *moment*; br
 **Vocabulary**, in Ash
 - **Sheet**: the whole life, a line for each year. A week is a dash on it, **white** until it burns, then **in ashes**.
 - **Ember**: a moment that has come. To add one is **to blow on it**, to take it out is **to put it out**: the ash stays.
-- A moment to come is **written** in pencil, then **rubbed out**. The fire gets there in its week.
+- A moment to come is **written** in pencil, then **erased**. The fire gets there in its week.
 - A category is told in words only: a fire burns everything the same.
 
-In French: sheet, *feuille*; ash, *cendre*; ember, *braise*; to blow on, *souffler dessus*; to put out, *éteindre*; to rub out, *gommer*.
+In French: sheet, *feuille*; ash, *cendre*; ember, *braise*; to blow on, *souffler dessus*; to put out, *éteindre*; to erase, *gommer*.
 
 ## Brand Commitments
 

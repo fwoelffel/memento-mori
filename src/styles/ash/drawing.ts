@@ -4,7 +4,7 @@ import type { Drawing, Shown } from "../index.ts";
 import { createFire, type Camera } from "./fire.ts";
 import { LINE, middleOf, pointAt, weekAtPoint } from "./sheet.ts";
 
-const WHITE = -ROW; // the sheet before there is a life: the fire is under it
+const WHITE = -ROW / 2; // the sheet before there is a life: the fire has just been lit under it
 const AGES = [10, 20, 30, 40, 50, 60, 70, 80, 90];
 // A loop drawn by hand around a week, whose ends cross.
 const LOOP = `M${Array.from({ length: 40 }, (_, k) => {
@@ -21,7 +21,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
   let camera: Camera | null = null;
   let [now, goal, front] = [0, WHITE, WHITE];
   let drawn = 0;
-  let sharp = 0; // pixels of the canvas for one of the page
+  let [sharp, best] = [0, 0]; // pixels of the canvas for one of the page: now, and at most
   let slow = 0; // pictures in a row that came late
   over.innerHTML = `<g id="loop">${`<path d="${LOOP}" />`.repeat(2)}</g>${AGES.map((age) => `<text>${age}</text>`).join("")}`;
   const [loop, ...ages] = over.children;
@@ -30,12 +30,15 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
   function aim({ life, week, admiring }: Shown): Camera {
     const isNarrow = width < 600;
     if (!life || admiring) {
-      const free = admiring ? width : width - covered;
-      const zoom = isNarrow ? Math.min(width / 66, height / 88) : Math.min(height / 87, free / 70);
-      return { x: 26 + (isNarrow ? 1.6 : 0), y: isNarrow && admiring ? 29 : 36.5, zoom, turn: -0.022, shift: admiring ? (isNarrow ? 0 : width * 0.08) : covered / 2 };
+      // To watch, the title is at the top left, or at the bottom of a narrow window: the sheet goes beside it, or the other side of it where it is larger.
+      const title = !admiring ? 0 : covered ? 230 : 190;
+      const [beside, apart] = [Math.min(height / 88, (width - covered) / 68), Math.min((height - title) / 88, width / 68)];
+      const isBeside = !title || (covered > 0 && beside > apart);
+      const zoom = isBeside ? beside : apart;
+      return { x: isBeside && covered ? 26 : 27.6, y: 36.5 + (isBeside ? 0 : covered ? title : -title) / 2 / zoom, zoom, turn: -0.022, shift: isBeside ? covered / 2 : 0, shade: 0 };
     }
     const [x, y] = middleOf(week);
-    return { x, y: y + (isNarrow ? 0.9 : 0.4), zoom: isNarrow ? 44 : 50, turn: -0.05, shift: covered / 2 };
+    return { x, y: y + (isNarrow ? 0.9 : 0.4), zoom: isNarrow ? 44 : 50, turn: -0.05, shift: covered / 2, shade: covered };
   }
 
   const toView = ({ x, y, zoom, turn, shift }: Camera, [px, py]: [number, number]): [number, number] => {
@@ -64,7 +67,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
   function print(week: number | null) {
     const view = [width, height];
     [width, height, front] = [700, 920, goal];
-    const whole = { x: 27.6, y: 36.5, zoom: height / 90, turn: -0.022, shift: 0 };
+    const whole = { x: 27.6, y: 36.5, zoom: height / 90, turn: -0.022, shift: 0, shade: 0 };
     fire.resize(width, height, 2);
     fire.render({ camera: whole, front, near: 0, time: 0, blow: null, calm: true, printing: true });
     [paper.width, paper.height] = [canvas.width, canvas.height];
@@ -99,7 +102,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       const to = aim(shown);
       const from = camera ?? to;
       const since = time - drawn;
-      const age = placed ? time - placed.start : 99;
+      const age = placed && life?.moments.includes(placed.moment) ? time - placed.start : 99; // undone, it burns no more
       const isMoving = front !== goal || age < 6 || (Object.keys(to) as (keyof Camera)[]).some((key) => from[key] !== to[key]);
       // A fire at rest is as alive at 30 pictures a second, and costs half as much.
       if (!isMoving && since < 0.03) return true;
@@ -110,8 +113,8 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
         fire.resize(width, height, sharp);
       }
       const share = (speed: number) => (calm || (!drawn && !camera) ? 1 : 1 - Math.exp(-Math.min(0.05, since) * speed));
-      const glide = (key: keyof Camera) => (Math.abs(to[key] - from[key]) < 0.002 ? to[key] : from[key] + (to[key] - from[key]) * share(4.2));
-      const seen = { x: glide("x"), y: glide("y"), zoom: glide("zoom"), turn: glide("turn"), shift: glide("shift") };
+      const glide = (key: keyof Camera, speed = 4.2) => (Math.abs(to[key] - from[key]) < 0.002 ? to[key] : from[key] + (to[key] - from[key]) * share(speed));
+      const seen = { x: glide("x"), y: glide("y"), zoom: glide("zoom"), turn: glide("turn"), shift: glide("shift"), shade: glide("shade", to.shade > from.shade ? 14 : 4.2) }; // the words come back before the sheet has left their place
       camera = seen;
       front = calm || goal === WHITE || Math.abs(goal - front) < 0.02 ? goal : front + (goal - front) * (1 - Math.exp(-Math.min(0.05, since) * 2.4));
       drawn = time;
@@ -119,6 +122,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       const blow = placed && life && !calm && age < 6 ? { week: weeksOf(life.birth, placed.moment)[0], age } : null;
       fire.render({ camera: seen, front, near, time: calm ? 12 : time, blow, calm, printing: false });
       write(seen, life && !admiring && !fixing ? week : null);
+      loop.setAttribute("opacity", String(blow && blow.week <= front ? Math.max(0, 1 - age * 8, Math.min(1, age * 2 - 3)) : 1)); // nothing over the ember being born
       return !calm || camera !== seen;
     },
     weekAt(px, py) {
@@ -130,7 +134,8 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
     resize(w, h) {
       if (paper.isConnected) return; // the size of the paper, not of the window
       [width, height, drawn] = [w, h, 0];
-      sharp ||= Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5); // fire is soft: more would only heat the computer
+      const most = Math.min(devicePixelRatio || 1, w < 600 ? 2 : 1.5); // fire is soft: more would only heat the computer
+      if (most !== best) sharp = best = most;
       covered = parseFloat(getComputedStyle(canvas).getPropertyValue("--covered")) || 0;
       fire.resize(w, h, sharp);
     },
