@@ -262,11 +262,13 @@ function start() {
   $("no-scene").hidden = !!drawing;
 }
 
+const sheet = new CSSStyleSheet(); // a <style> would be refused by a server that only allows its own files
+document.adoptedStyleSheets = [sheet];
 /** Puts a style on the page, which keeps all the rest: the week, the words being typed, what can be undone. */
 function wear(next: Style) {
   style = next;
   words = wordsNow();
-  sheet.textContent = style.css;
+  sheet.replaceSync(style.css);
   document.body.hidden = false;
   document.documentElement.className = ""; // the colours the page opened on
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = getComputedStyle(document.documentElement).backgroundColor;
@@ -555,7 +557,6 @@ addEventListener("afterprint", () => {
   wake();
 });
 
-const sheet = document.head.appendChild(document.createElement("style"));
 const opening = await loadStyle(styleName).catch(() => null); // one that cannot be downloaded leaves the bricks
 if (!opening) styleName = "bricks";
 wear(opening ?? bricks);
