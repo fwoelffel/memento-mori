@@ -180,7 +180,7 @@ function render() {
   $("shared").hidden = !link || !life;
   $("shared").textContent = link === DEMO ? words.demo : words.shared;
   $("private").hidden = !!link || problem === "notSaved";
-  $("export").hidden = setup && !canExportText();
+  $("export").hidden = setup && problem !== "notSaved" && !canExportText(); // these two problems say to export
   $("private").textContent = (isServed ? words.onServer : words.private) + ($("export").hidden ? "" : ` ${words.advice}`);
   $("import").hidden = fixing || !!link || isShut;
   $("undo").hidden = !before || setup;
@@ -213,6 +213,7 @@ function render() {
       // Only then: setting them cuts short a date being typed.
       day.min = birth;
       day.max = toIso(weekSpan(birth, WEEKS - 1)[1]);
+      $("day-error").textContent = ""; // it named the other date of birth
     }
     const shown = toDay(day.value);
     if (!(start <= shown && shown <= end)) day.value = toIso(start);
