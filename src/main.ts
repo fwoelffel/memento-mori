@@ -254,7 +254,7 @@ function start() {
 
 function build(now: number) {
   laidFrom = { life, now, scene };
-  const box = { depth: 1, mark: 0, studs: true, glass: false, start: 0, drop: 0 };
+  const box = { depth: 1, mark: 0, studs: true, glass: false, drop: 0 };
   const boxes: Box[] = [{ ...box, x: -0.7, y: -1, z: -0.7, length: ROW + 1.4, height: 1, depth: YEARS + 1.4, color: PLATE, studs: false }];
   for (let row = 0; row < YEARS; row++) boxes.push({ ...box, x: 0, y: 0, z: row, length: ROW, height: 0, color: STUD });
   if (life) {
