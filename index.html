@@ -26,7 +26,7 @@
           <input type="date" id="birth" autocomplete="bday" required aria-describedby="birth-error" />
           <p class="error" id="birth-error" role="alert"></p>
           <div class="row">
-            <button class="solid" data-t="build"></button>
+            <button class="solid" id="build"></button>
             <button type="button" class="link" id="cancel" data-t="cancel"></button>
           </div>
         </form>
@@ -51,8 +51,9 @@
             <p class="sr" id="heard" aria-live="polite"></p>
             <div class="row">
               <label for="day" data-t="goTo"></label>
-              <input type="date" id="day" />
+              <input type="date" id="day" aria-describedby="day-error" />
             </div>
+            <p class="error" id="day-error" role="alert"></p>
           </section>
 
           <form id="place" autocomplete="off">
@@ -70,7 +71,7 @@
         <ul id="moments" role="list" aria-labelledby="address"></ul>
 
         <footer>
-          <p id="private" data-t="private"></p>
+          <p id="private"></p>
           <a class="link" id="mine" href="./" data-t="mine" hidden></a>
           <button type="button" class="link" id="all"></button>
           <button type="button" class="link" id="export" data-t="export"></button>
