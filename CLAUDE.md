@@ -32,7 +32,7 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 - `npm run build:server && npm start`: the server mode, on port 8080, with its life in `data/` (create the folder first)
 - `docker build .`: the image, which the CI checks and publishes from `main` to `ghcr.io/fwoelffel/memento-mori` (`docs/hosting.md`)
 
-The CI only knows `npm run check`, `npm run build` and `dist/`: keep these three names, whatever the stack. The ruleset of the repository, in its settings on GitHub, names the jobs that must pass before a merge, here `check` and `image`: a job added to `ci.yml` is not required until it is there, and a job renamed in one place only blocks every pull request.
+The CI only knows `npm run check`, `npm run build` and `dist/`, where it opens `/?life=demo-life.json` and looks for the number of moments in brackets, as in "All my moments (411)": keep these names and that count, whatever the stack. The ruleset of the repository, in its settings on GitHub, names the jobs that must pass before a merge, here `check` and `image`: a job added to `ci.yml` is not required until it is there, and a job renamed in one place only blocks every pull request.
 
 ## Contributing
 Commit format, branches, code, tests and what to check before merging:
