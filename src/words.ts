@@ -1,37 +1,54 @@
 import type { Category } from "./life.ts";
 
+/** The words each style chooses for itself: what it calls a week, a moment and a whole life. The others are here. */
+export type StyleWords = {
+  title: string;
+  /** Under the title, before there is a life. */
+  intro: string;
+  /** Under the title: how many weeks are over. */
+  lived(weeks: number): string;
+  build: string;
+  mine: string;
+  thisWeek: string;
+  admire: string;
+  back: string;
+  all: string;
+  imported: string;
+  noScene: string;
+  /** What waits in the field, for a week that is over, the one in progress and one to come. */
+  past: string;
+  present: string;
+  future: string;
+  hint: string;
+  placed(name: string): string;
+  removed(name: string): string;
+  remove(name: string): string;
+  /** What the drawing shows, for who cannot see it. */
+  plate(lived: number, moments: number): string;
+  offPlate(birth: string): string;
+  birthTooOld: string;
+  birthMoments: string;
+};
+
 const en = {
-  title: "My life in weeks",
-  intro: "One week is a stud, one moment is a brick.",
   birth: "Date of birth",
-  build: "Build my life",
   correct: "Change the date",
   cancel: "Cancel",
   previous: "Previous week",
   next: "Next week",
   goTo: "Go to a date",
-  thisWeek: "Back to today",
   moment: "A moment of the chosen week, in a few words",
-  admire: "Admire",
-  back: "Back to building",
   undo: "Undo",
   undone: "Undone.",
   fixBirth: "Change my date of birth",
-  all: "All my moments",
   close: "Close",
   export: "Export",
   import: "Import",
   keep: "Keep it as it is",
   replace: "Replace it",
-  imported: "The life of the file is on your plate.",
   notALife: "This file is not a life exported from Memento Mori: nothing has changed.",
   private: "Everything stays in this browser, which can erase it.",
   advice: "Export your life to keep a copy of it.",
-  noScene: "This browser cannot draw the bricks in 3D (WebGL 2 is missing). Everything else works, in words.",
-  past: "That week was…",
-  present: "This week is…",
-  future: "I would like…",
-  mine: "Build my own life",
   demo: "This life is invented. Try things out: nothing you change is kept.",
   shared: "This life comes from a link. Try things out: nothing you change is kept.",
   opening: "Opening this life…",
@@ -43,19 +60,10 @@ const en = {
   unreadable: "The life saved here cannot be read. Export it to keep the file before you start again.",
   unreadableOnServer: "The life saved here cannot be read. It will be set aside if you start again.",
   notSaved: "This browser refuses to save: export your life.",
-  offPlate: (birth: string) => `This date is not on your plate: it holds 90 years from ${birth}.`,
   birthMissing: "Give your full date of birth.",
   birthFuture: "This date is still to come.",
-  birthTooOld: "The plate holds 90 years, and this date is further back.",
-  birthMoments: "Some of your moments would fall off the plate with this date.",
   corrected: "Date of birth changed: your moments keep their dates.",
-  lived: (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "week" : "weeks"} lived.`,
-  plate: (lived: number, moments: number): string => `The plate. ${en.lived(lived)} ${moments.toLocaleString("en")} ${moments === 1 ? "moment" : "moments"}.`,
   address: (age: number, week: number) => (age === 0 ? `First year, week ${week}` : `Age ${age}, week ${week}`),
-  hint: "Touch a brick to place it, with or without words. Enter places the framed one.",
-  placed: (name: string) => `${name}: brick placed.`,
-  removed: (name: string) => `${name}: brick taken out.`,
-  remove: (name: string) => `Take out ${name}`,
   askReplace: (theirs: number, yours: number) => {
     const has = (n: number) => (n === 0 ? "has no moments" : n === 1 ? "has 1 moment" : `has ${n.toLocaleString("en")} moments`);
     return `Put the life of this file in place of yours? It ${has(theirs)}. Yours, which ${has(yours)}, will be replaced.`;
@@ -64,37 +72,24 @@ const en = {
 };
 
 const fr: typeof en = {
-  title: "Ma vie en semaines",
-  intro: "Une semaine, c’est un picot. Un moment, c’est une brique.",
   birth: "Date de naissance",
-  build: "Construire ma vie",
   correct: "Changer la date",
   cancel: "Annuler",
   previous: "Semaine précédente",
   next: "Semaine suivante",
   goTo: "Aller à une date",
-  thisWeek: "Revenir à aujourd’hui",
   moment: "Un moment de la semaine choisie, en quelques mots",
-  admire: "Admirer",
-  back: "Revenir construire",
   undo: "Annuler",
   undone: "C’est annulé.",
   fixBirth: "Changer ma date de naissance",
-  all: "Tous mes moments",
   close: "Fermer",
   export: "Exporter",
   import: "Importer",
   keep: "La garder telle quelle",
   replace: "La remplacer",
-  imported: "La vie du fichier est sur ta plaque.",
   notALife: "Ce fichier n’est pas une vie exportée de Memento Mori\u00a0: rien n’a changé.",
   private: "Tout reste dans ce navigateur, qui peut l’effacer.",
   advice: "Exporte ta vie pour en garder une copie.",
-  noScene: "Ce navigateur ne sait pas dessiner les briques en 3D (il lui manque WebGL 2). Tout le reste fonctionne, en mots.",
-  past: "Cette semaine-là, c’était…",
-  present: "Cette semaine, c’est…",
-  future: "J’aimerais…",
-  mine: "Construire ma propre vie",
   demo: "Cette vie est inventée. Essaie ce que tu veux\u00a0: rien de ce que tu changes n’est gardé.",
   shared: "Cette vie vient d’un lien. Essaie ce que tu veux\u00a0: rien de ce que tu changes n’est gardé.",
   opening: "Ouverture de cette vie…",
@@ -106,19 +101,10 @@ const fr: typeof en = {
   unreadable: "La vie enregistrée ici est illisible. Exporte-la pour garder le fichier avant de recommencer.",
   unreadableOnServer: "La vie enregistrée ici est illisible. Elle sera mise de côté si tu recommences.",
   notSaved: "Ce navigateur n’enregistre rien\u00a0: exporte ta vie.",
-  offPlate: (birth) => `Cette date n’est pas sur ta plaque, qui contient 90 ans à partir du ${birth}.`,
   birthMissing: "Donne ta date de naissance complète.",
   birthFuture: "Cette date n’est pas encore arrivée.",
-  birthTooOld: "La plaque contient 90 ans, et cette date est plus ancienne.",
-  birthMoments: "Avec cette date, certains de tes moments sortiraient de la plaque.",
   corrected: "Date de naissance changée\u00a0: tes moments gardent leurs dates.",
-  lived: (n) => `${n.toLocaleString("fr")} ${n < 2 ? "semaine vécue" : "semaines vécues"}.`,
-  plate: (lived, moments) => `La plaque. ${fr.lived(lived)} ${moments.toLocaleString("fr")} ${moments < 2 ? "moment" : "moments"}.`,
   address: (age, week) => (age === 0 ? `Première année, semaine ${week}` : `${age} an${age > 1 ? "s" : ""}, semaine ${week}`),
-  hint: "Touche une brique pour la poser, avec ou sans mots. Entrée pose celle qui est encadrée.",
-  placed: (name) => `${name}\u00a0: brique posée.`,
-  removed: (name) => `${name}\u00a0: brique retirée.`,
-  remove: (name) => `Retirer ${name}`,
   askReplace: (theirs, yours) => {
     const has = (n: number) => (n === 0 ? "n’a aucun moment" : n === 1 ? "a 1 moment" : `a ${n.toLocaleString("fr")} moments`);
     return `Mettre la vie de ce fichier à la place de la tienne\u00a0? Elle ${has(theirs)}. La tienne, qui ${has(yours)}, sera remplacée.`;

@@ -1,5 +1,5 @@
-import { weeksOf, type Life, type Moment } from "./life.ts";
-import { ROW, weekOf, WEEKS } from "./weeks.ts";
+import { weeksOf, type Life, type Moment } from "../../life.ts";
+import { ROW, weekOf, WEEKS } from "../../weeks.ts";
 
 /** A brick of the plate: `week` is its first stud, `length` its number of studs, `y` the height it rests at. */
 export type Brick = { week: number; length: number; y: number; height: number; moment?: Moment; future?: boolean };

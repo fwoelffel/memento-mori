@@ -1,0 +1,7 @@
+/* What holds in every style. The sheet of the style comes after it, with the script: until then the page is hidden, on the sky of bricks.css. */
+html { background: #8ed0f2; }
+* { box-sizing: border-box; margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

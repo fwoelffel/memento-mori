@@ -1,0 +1,53 @@
+import type { StyleWords } from "../../words.ts";
+
+const en: StyleWords = {
+  title: "My life in weeks",
+  intro: "One week is a stud, one moment is a brick.",
+  build: "Build my life",
+  thisWeek: "Back to today",
+  admire: "Admire",
+  back: "Back to building",
+  all: "All my moments",
+  imported: "The life of the file is on your plate.",
+  noScene: "This browser cannot draw the bricks in 3D (WebGL 2 is missing). Everything else works, in words.",
+  past: "That week was…",
+  present: "This week is…",
+  future: "I would like…",
+  mine: "Build my own life",
+  offPlate: (birth) => `This date is not on your plate: it holds 90 years from ${birth}.`,
+  birthTooOld: "The plate holds 90 years, and this date is further back.",
+  birthMoments: "Some of your moments would fall off the plate with this date.",
+  lived: (n) => `${n.toLocaleString("en")} ${n === 1 ? "week" : "weeks"} lived.`,
+  plate: (lived, moments) => `The plate. ${en.lived(lived)} ${moments.toLocaleString("en")} ${moments === 1 ? "moment" : "moments"}.`,
+  hint: "Touch a brick to place it, with or without words. Enter places the framed one.",
+  placed: (name) => `${name}: brick placed.`,
+  removed: (name) => `${name}: brick taken out.`,
+  remove: (name) => `Take out ${name}`,
+};
+
+const fr: StyleWords = {
+  title: "Ma vie en semaines",
+  intro: "Une semaine, c’est un picot. Un moment, c’est une brique.",
+  build: "Construire ma vie",
+  thisWeek: "Revenir à aujourd’hui",
+  admire: "Admirer",
+  back: "Revenir construire",
+  all: "Tous mes moments",
+  imported: "La vie du fichier est sur ta plaque.",
+  noScene: "Ce navigateur ne sait pas dessiner les briques en 3D (il lui manque WebGL 2). Tout le reste fonctionne, en mots.",
+  past: "Cette semaine-là, c’était…",
+  present: "Cette semaine, c’est…",
+  future: "J’aimerais…",
+  mine: "Construire ma propre vie",
+  offPlate: (birth) => `Cette date n’est pas sur ta plaque, qui contient 90 ans à partir du ${birth}.`,
+  birthTooOld: "La plaque contient 90 ans, et cette date est plus ancienne.",
+  birthMoments: "Avec cette date, certains de tes moments sortiraient de la plaque.",
+  lived: (n) => `${n.toLocaleString("fr")} ${n < 2 ? "semaine vécue" : "semaines vécues"}.`,
+  plate: (lived, moments) => `La plaque. ${fr.lived(lived)} ${moments.toLocaleString("fr")} ${moments < 2 ? "moment" : "moments"}.`,
+  hint: "Touche une brique pour la poser, avec ou sans mots. Entrée pose celle qui est encadrée.",
+  placed: (name) => `${name}\u00a0: brique posée.`,
+  removed: (name) => `${name}\u00a0: brique retirée.`,
+  remove: (name) => `Retirer ${name}`,
+};
+
+export const WORDS = { en, fr };

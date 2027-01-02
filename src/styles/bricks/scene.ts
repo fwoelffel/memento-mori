@@ -56,7 +56,7 @@ float lit(vec3 n) {
 }
 float pill(vec2 p) { return length(vec2(max(abs(p.x) - .19, 0.), p.y)) - .08; }
 void main() {
-  vec3 n = normalize(vN), ink = vec3(.086, .141, .18); // --ink of style.css
+  vec3 n = normalize(vN), ink = vec3(.086, .141, .18); // --ink of bricks.css
   float l = lit(n), white = smoothstep(.3, .75, min(vC.r, min(vC.g, vC.b)));
   float side = n.y > .5 ? 1. : mix(.86, .93, white) + mix(.1, .06, white) * dot(n, uSide);
   vec3 c = vC * side; c = mix(c * mix(vec3(.84, .68, .74), vec3(.68, .77, .9), white), c, n.y > .5 ? l : mix(mix(.55, .74, white), 1., l));

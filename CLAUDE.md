@@ -12,15 +12,19 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 - `src/life.ts`: what a life and a moment are, what makes a date of birth usable, and how a life is written and read. The browser and the exported file hold the same text.
 - `src/store.ts`: where a life is kept, behind one interface: in the browser, on one's own server, or nowhere for a life opened by its address.
 - `src/server/`: the server, which gives the app and `/api/life`. Node runs its TypeScript as it is. The page does not import it; it reuses `life.ts`.
-- `src/bricks.ts`: which bricks a life makes and how they stack. It knows neither colours nor the screen.
-- `src/scene.ts`: draws boxes and studs, with their shadows, their fall and the jump of the bricks around. It knows nothing of weeks.
-- `src/words.ts`: every text, in English and in French. A text of `index.html` is named by its `data-t`.
-- `src/main.ts`: the page. It holds the state, gives the bricks their colours and marks, moves the camera and answers the person. `change()` is the only way to change a life.
+- `src/main.ts`: the page. It holds the state and answers the person. `change()` is the only way to change a life.
+- `src/words.ts`: the texts, in English and in French. Those that name what is seen belong to the style. A text of `index.html` is named by its `data-t`.
+- `src/page.css`: what holds in every style, and the page before its style is there.
+- `src/styles/index.ts`: what a style decides: its sheet, its words, the small pictures of the categories, and the drawing of a life, so also the week under the finger. All the rest is the page's.
+- `src/styles/bricks/`: the style of the app.
+  - `bricks.ts`: which bricks a life makes and how they stack. It knows neither colours nor the screen.
+  - `scene.ts`: draws boxes and studs, with their shadows, their fall and the jump of the bricks around. It knows nothing of weeks.
+  - `drawing.ts`: between the two, it gives the bricks their colours and marks, moves the camera and frames the chosen week.
 - `public/fonts/`: the typeface and its licence, which is published with it. The server lets browsers keep it for good: a font that changes takes a new name.
 - `public/demo-life.json`: the invented life of the demo.
 - `public/icon.svg`: the icon, one brick. `apple-touch-icon.png` is the same on the sky, and `share.png` is the plate of the demo, for link previews: both are pictures taken of real pages.
 
-`weeks.ts`, `life.ts` and `bricks.ts` do not touch the page: their tests run in Node.
+`weeks.ts`, `life.ts`, `words.ts` and `bricks.ts` do not touch the page: their tests run in Node.
 
 ## URL parameter
 - `?life=<path or address>`: shows that file (the one of "Export") without touching the life that is kept: what is changed there is not kept. Another site must allow it to be read (CORS).
