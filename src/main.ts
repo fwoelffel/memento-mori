@@ -7,7 +7,9 @@ import { isLanguage, WORDS, type Language } from "./words.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-document.head.append(Object.assign(document.createElement("style"), { textContent: style.css }));
+const sheet = new CSSStyleSheet(); // a <style> would be refused by a server that only allows its own files
+sheet.replaceSync(style.css);
+document.adoptedStyleSheets = [sheet];
 document.body.hidden = false;
 
 // ?life=<path or address> shows the life of that file, and never touches the one that is kept.
