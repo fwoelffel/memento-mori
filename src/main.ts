@@ -191,6 +191,7 @@ const view = $("view");
 const canvas = $<HTMLCanvasElement>("scene");
 const slot = document.querySelectorAll("#slot path");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const touch = matchMedia("(pointer: coarse)");
 const clock = () => performance.now() / 1000;
 const DROP = 6;
 let scene: Scene | null = null;
@@ -234,7 +235,10 @@ function aim(): Camera {
     const zoom = Math.min((width * 0.94) / diagonal, (height * 0.9) / (diagonal * Math.sin(pitch) + 5));
     return { x: ROW / 2, z: YEARS / 2, zoom, yaw: Math.PI / 4, pitch };
   }
-  return { x: (week % ROW) + 0.5, z: Math.floor(week / ROW) + 0.5, zoom: Math.min(27, Math.max(16, height / 24)), yaw: 0.5, pitch: 0.7 };
+  const [yaw, pitch] = [0.5, 0.7];
+  const up = Math.max(0, heights[week] - 4) / Math.tan(pitch); // a tall stack must not leave the view by the top
+  const zoom = Math.min(27, Math.max(touch.matches ? 24 : 16, height / 24)); // a finger needs larger studs
+  return { x: (week % ROW) + 0.5 - Math.sin(yaw) * up, z: Math.floor(week / ROW) + 0.5 - Math.cos(yaw) * up, zoom, yaw, pitch };
 }
 
 let asked = 0;

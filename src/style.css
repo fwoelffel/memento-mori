@@ -16,7 +16,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--sky); }
-body { font: 500 16px/1.4 "Figtree", sans-serif; color: var(--ink); accent-color: var(--red); caret-color: var(--red); }
+body { font: 500 1rem/1.4 "Figtree", sans-serif; color: var(--ink); accent-color: var(--red); caret-color: var(--red); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 /* Safari never says :focus-visible of a date field. */
@@ -25,35 +25,37 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 main { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 32px; height: 100dvh; padding: 24px; }
-#words { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; margin: -6px; padding: 6px; }
+#words { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; scroll-padding-block: 8px; margin: -6px; padding: 6px; }
 #building { display: grid; gap: 16px; }
-h1 { font-size: clamp(34px, 4.1vw, 50px); font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
-#lead { margin-top: 8px; font-size: 18px; }
+h1 { font-size: 2.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
+#lead { margin-top: 8px; font-size: 1.125rem; }
 #shared { margin-top: 4px; font-weight: 700; }
-h2 { flex: 1; font-size: 20px; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+h2 { flex: 1; font-size: 1.25rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .card { background: var(--paper); border: var(--line); border-radius: var(--round); padding: 12px 14px; }
 .error { color: var(--deep-red); font-weight: 700; }
 
-input { width: 100%; min-height: 52px; padding: 0 16px; border: var(--line); border-radius: var(--round); background: var(--paper); font-size: 18px; }
+input { width: 100%; min-height: 52px; padding: 0 16px; border: var(--line); border-radius: var(--round); background: var(--paper); font-size: 1.125rem; }
 input::placeholder { color: #4c6675; opacity: 1; }
 input[aria-invalid="true"] { border-color: var(--red); }
+/* With its own look, a date on an iPhone is wider than the column and less than 44 px high. */
+input[type="date"] { appearance: none; }
 /* Safari draws an empty date in a pale blue of its own, which only this property changes. */
 #birth:invalid::-webkit-datetime-edit { -webkit-text-fill-color: #3f5868; }
 input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--ink); -webkit-text-fill-color: #fff; }
 #setup { display: grid; gap: 8px; }
 #setup label { font-weight: 800; }
 #dates { margin-bottom: 10px; }
-#day { flex: 1; width: auto; min-width: 150px; min-height: 44px; font-size: 16px; }
+#day { flex: 1; width: auto; min-width: 150px; min-height: 44px; font-size: 1rem; }
 
-.solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; }
-.solid:hover { background: #2b4352; }
+.solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: #fff; font-size: 1.125rem; font-weight: 800; }
+@media (hover: hover) { .solid:hover { background: #2b4352; } }
 .solid:active { translate: 0 2px; }
 a.link { display: inline-flex; align-items: center; color: inherit; }
-.link { min-height: 44px; padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.link:hover { text-decoration-thickness: 4px; }
+.link { min-width: 44px; min-height: 44px; padding: 6px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (hover: hover) { .link:hover { text-decoration-thickness: 4px; } }
 .icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; }
-.icon:not([aria-disabled="true"]):hover { background: var(--plate); }
+@media (hover: hover) { .icon:not([aria-disabled="true"]):hover { background: var(--plate); } }
 .icon[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
 
@@ -64,27 +66,28 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 :is(#moments li, #entries button) > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 :is(#moments, #entries) b { display: block; }
 
-#hint { margin: 7px 2px 9px; font-size: 15px; }
+#hint { margin: 7px 2px 9px; font-size: 0.9375rem; }
 /* The bricks are the buttons that place them. */
 #bricks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 #bricks button { display: grid; justify-items: center; padding: 6px 4px 8px; border: 2.5px solid transparent; border-radius: var(--round); background: none; font-weight: 800; line-height: 1.2; }
 #bricks svg { height: 54px; max-width: 100%; transition: translate 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
-#bricks button:is(:hover, :focus-visible) svg { translate: 0 -5px; }
+#bricks button:focus-visible svg { translate: 0 -5px; }
+@media (hover: hover) { #bricks button:hover svg { translate: 0 -5px; } }
 #bricks button:active svg { translate: 0 4px; transition-duration: 0.05s; }
 #bricks .last { border-color: var(--ink); background: rgb(255 255 255 / 0.42); }
 
 dialog { max-width: min(440px, 100vw - 32px); margin: auto; color: inherit; }
 dialog::backdrop { background: rgb(22 36 46 / 0.45); }
-dialog p { margin-bottom: 14px; font-size: 18px; }
+dialog p { margin-bottom: 14px; font-size: 1.125rem; }
 #list { width: 100%; }
 #list[open] { display: flex; flex-direction: column; }
 #entries { overflow-y: auto; overscroll-behavior: contain; margin: 4px -6px 0; padding: 0; list-style: none; }
 #entries button { width: 100%; min-height: 44px; padding: 6px; border: 0; border-radius: 9px; background: none; text-align: start; }
-#entries button:hover { background: var(--plate); }
+@media (hover: hover) { #entries button:hover { background: var(--plate); } }
 #entries button:focus-visible { outline-offset: -3px; }
 
-#message { flex: 1; font-weight: 700; }
-footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; font-size: 15px; }
+#message { flex: 1; overflow-wrap: anywhere; font-weight: 700; }
+footer { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: auto; font-size: 0.9375rem; }
 footer p { flex-basis: 100%; }
 
 #view { position: relative; overflow: hidden; min-height: 0; border: var(--line); border-radius: var(--round); background: var(--sky); }
@@ -104,9 +107,37 @@ footer p { flex-basis: 100%; }
 .admiring #view { height: 100%; border: 0; border-radius: 0; }
 
 @media (max-width: 860px) {
-  body:not(.admiring) main { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 16px; height: auto; padding: 16px; }
-  #view { flex: none; height: 44dvh; min-height: 260px; }
+  body:not(.admiring) main { display: flex; flex-direction: column-reverse; reading-flow: flex-visual; justify-content: flex-end; gap: 16px; height: auto; padding: 16px; }
+  h1 { font-size: 2.125rem; }
+  /* Not dvh: the view must not change size when the browser hides its bars. */
+  #view { flex: none; height: 44svh; min-height: 260px; }
   .admiring #view { height: 100dvh; }
+}
+/* The form scrolls under the view, so that a brick is seen falling. */
+@media (max-width: 860px) and (min-height: 500px) {
+  /* The shadow is the sky around the view, and hides what scrolls there. */
+  body:not(.admiring) #view { position: sticky; top: 16px; z-index: 1; box-shadow: 0 0 0 16px var(--sky); }
+  /* Its round corners leave gaps at the top. On an iPhone, Safari also takes this colour for the status bar, where the form would show. */
+  body:not(.admiring) #top { position: fixed; inset: 0 0 auto; z-index: 1; height: 16px; background: var(--sky); }
+  html { scroll-padding-top: calc(max(44svh, 260px) + 32px); }
+}
+/* A phone held sideways. */
+@media (min-width: 600px) and (max-width: 860px) and (max-height: 480px) {
+  body:not(.admiring) main { display: grid; grid-template-columns: 1fr 1fr; height: 100dvh; padding: 12px; }
+  body:not(.admiring) #view { height: auto; min-height: 0; }
+}
+/* In two columns, a shade at the bottom of the words while there are more below. */
+@media (min-width: 861px), (min-width: 600px) and (max-height: 480px) {
+  #words { background: linear-gradient(var(--sky), var(--sky)) bottom / 100% 28px no-repeat local, linear-gradient(transparent, color-mix(in srgb, var(--ink) 28%, transparent)) bottom / 100% 14px no-repeat; }
+}
+@media (min-width: 861px) and (max-height: 720px) {
+  h1 { font-size: 2.125rem; }
+  #words, #building { gap: 10px; }
+  #bricks svg { height: 44px; }
+}
+/* At these widths, the name of the last category can add a third line to the hint, and the bricks must not move. */
+@media (max-width: 380px) {
+  #hint { min-height: 3lh; }
 }
 @media (prefers-reduced-motion: reduce) {
   #bricks svg { transition: none; }
