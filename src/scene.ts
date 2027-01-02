@@ -56,7 +56,7 @@ float lit(vec3 n) {
 }
 float pill(vec2 p) { return length(vec2(max(abs(p.x) - .19, 0.), p.y)) - .08; }
 void main() {
-  vec3 n = normalize(vN), ink = vec3(.086, .141, .18);
+  vec3 n = normalize(vN), ink = vec3(.086, .141, .18); // --ink of style.css
   float l = lit(n), white = smoothstep(.3, .75, min(vC.r, min(vC.g, vC.b)));
   float side = n.y > .5 ? 1. : mix(.86, .93, white) + mix(.1, .06, white) * dot(n, uSide);
   vec3 c = vC * side; c = mix(c * mix(vec3(.84, .68, .74), vec3(.68, .77, .9), white), c, n.y > .5 ? l : mix(mix(.55, .74, white), 1., l));
@@ -191,13 +191,13 @@ export function createScene(canvas: HTMLCanvasElement) {
 
   let width = 1;
   let height = 1;
+  const sharp = (size: number) => Math.round(size * Math.min(devicePixelRatio || 1, 2));
 
   return {
     resize(w: number, h: number) {
-      const ratio = Math.min(devicePixelRatio || 1, 2);
       [width, height] = [w, h];
-      canvas.width = Math.round(w * ratio);
-      canvas.height = Math.round(h * ratio);
+      canvas.width = sharp(w);
+      canvas.height = sharp(h);
     },
     set(boxes: Box[]) {
       for (const [to, seeThrough] of [[solid, false], [glass, true]] as const) {
@@ -222,6 +222,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       return [r[0] * a + u[0] * b + e[0] * s + camera.x, r[2] * a + u[2] * b + e[2] * s + camera.z];
     },
     render(camera: Camera, time: number, hit: Hit, sky: Color) {
+      if (canvas.width !== sharp(width)) this.resize(width, height); // the window went to another screen
       const at: Vec = [camera.x, 0, camera.z];
       const sun = axes(camera.yaw - 1.3, 0.86);
       const radius = Math.min(60, (Math.max(width, height) / camera.zoom) * 0.7 + 8);

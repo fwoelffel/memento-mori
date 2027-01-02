@@ -3,11 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="only light" />
+    <!-- The sky of style.css, written again. -->
     <meta name="theme-color" content="#8ed0f2" />
     <meta name="description" content="Build your life in weeks: a week is a stud, a moment is a brick" />
+    <!-- What a shared link shows. No canonical, no og:url: the link would lose its ?life=. -->
+    <meta property="og:title" content="Memento Mori" />
+    <meta property="og:description" content="Build your life in weeks: a week is a stud, a moment is a brick" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://memento-mori.fwoelffel.me/share.png" />
+    <meta property="og:image:alt" content="A plate in 3D: white bricks for the weeks lived, bricks of six colours for the moments" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>Memento Mori</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>

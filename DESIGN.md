@@ -5,7 +5,7 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 ## Overview
 **Creative North Star: "the building instructions".** A sky, a plate of studs, an ink line around each piece, white cards with round corners, a red outline where the next brick goes. The colour belongs to the moments: the interface stays in sky, ink and white, so that a life is the most colourful thing on the screen.
 
-**Light only, on purpose.** "Dark or morbid" is how this product fails. `index.html` declares `color-scheme` light and there is no dark rule: with a dark system theme, the page looks the same.
+**Light only, on purpose.** "Dark or morbid" is how this product fails. `index.html` declares `color-scheme: only light` and there is no dark rule: with a dark system theme, the page looks the same. `only` counts: without it, a browser that darkens sites turns the cards black and the words pale on the sky.
 
 ## Colors
 | Colour | Value | Role |
@@ -15,13 +15,13 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 | Plate | `#bfe6f8` | the plate, and what lights up under the pointer in a list or behind an arrow or a cross |
 | Stud | `#cbecfa` | the empty studs (`main.ts`) |
 | Paper | `#fff` | cards and fields |
-| Red | `#e2382c` | where the brick goes, a refused field, caret and `accent-color` |
+| Red | `#e2382c` | where the brick goes, a refused field, caret |
 | Deep red | `#96180f` | error text: red is too faint to read on the sky |
 | Placeholder | `#4c6675` | the words that wait in a field |
 | Empty date | `#3f5868` | the date of birth not yet given, in Safari and Chrome |
 | Ink, lighter | `#2b4352` | a solid button under the pointer |
 
-Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. Change every copy together.
+Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. `public/icon.svg` and `docs/try-the-demo.svg` write the ink and the three reds of Family again. The pictures show them all: `public/apple-touch-icon.png`, `public/share.png` and those of the README in `docs/`. Change every copy together, and take the pictures again.
 
 A lived week is white in one of three tones, `#ffffff`, `#f3f9fc` or `#e9f3f8`, so that the field reads as many bricks.
 
@@ -58,6 +58,7 @@ Weight 800 is for what is looked for (titles, the label of the date of birth, so
 - **The view stays in sight** (sticky) while the form scrolls under it, so that a brick is seen falling. Not in a window under 500 px high. The sky-coloured shadow around it hides what scrolls there. `#top` fills the gaps its round corners leave at the top, and gives Safari the sky for its status bar.
 - **A phone held sideways** (600 to 860 px wide, 480 px high or less): two equal columns again.
 - **To admire**: the view takes the whole window, with one button to come back.
+- **On paper**: the plate as it is on the screen, in colour, with the week and its moments beside it, or above it on a narrow sheet. No button, no field, no sky around the words.
 
 **The Still Buttons Rule.** What is pressed again and again must not move: placing or taking out a brick leaves the brick buttons where they are. What comes and goes sits below them, or has its room kept. Going to another week can still move them, because the card above grows with "Back to today", a date error or dates on two lines.
 
@@ -80,6 +81,10 @@ No drop shadow in the interface: the ink line and the white do the work, and rel
 - **Card**: paper, line and radius; the dialogs are cards too.
 - **Small brick**: in lists, a moment shows its brick, with its category in words.
 - **Focus**: `3px` of ink on everything, `3px` away, or `3px` inside for the rows of the list, which would cut it. Never remove it.
+- **Selected text**: paper on ink. The blue of the browser does not show on the sky.
+- **High contrast** (`forced-colors`): a transparent border becomes visible there. The other brick buttons give theirs the colour of the page, so that only the one Enter places is framed.
+- **Icon**: one red brick with the lines of the small bricks, but two studs, taller, and a thicker outline, to be read at 16 px. Nothing behind it in a tab, the sky on the home screen of a phone.
+- **Share picture**: the plate of the demo drawn by the app, with the title and the sentence of the page, in 1200 x 630. Never the life of somebody.
 
 ## Motion
 Placing a brick is the one moment of show: it alone falls, squashes and settles, and the bricks around it jump. The plate never moves. The camera glides to the chosen week. A brick to come is see-through.

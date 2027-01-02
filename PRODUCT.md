@@ -40,6 +40,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - Take a brick out. Placing and taking out can be undone until another week is chosen.
 - List every moment in date order, with its dates, its category in words and its text. Choosing one goes to its week.
 - Admire the whole plate, in isometric view.
+- Print the plate as it is on the screen, whole or around the chosen week with its dates and its moments.
 - Keep the life in the browser or, chosen at installation, in a file on one's own server, the same on every device. A change made elsewhere in the meantime is never written over: the last one made here is refused, and the page says so.
 - Open a life by its address, such as the invented one of the demo, without touching the one that is kept. Things can be tried out in it, and nothing is kept; the page says so from the start.
 - Correct the date of birth: the moments keep their dates.

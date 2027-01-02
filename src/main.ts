@@ -28,6 +28,7 @@ const MARKS: Record<Category, string> = {
 const rgb = (hex: string): Color => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as unknown as Color;
 const SHADES = Object.fromEntries(Object.entries(COLORS).map(([category, shades]) => [category, shades.map(rgb)])) as Record<Category, Color[]>;
 const WHITES = ["#ffffff", "#f3f9fc", "#e9f3f8"].map(rgb);
+// --sky and --plate of style.css, written again: Safari can run this before the styles are there to be read.
 const [SKY, PLATE, STUD] = ["#8ed0f2", "#bfe6f8", "#cbecfa"].map(rgb);
 
 // ?life=<path or address> shows the life of that file, and never touches the one that is kept.
@@ -116,9 +117,9 @@ function brick(category: Category): string {
     const [x, y] = point((k % 3) + 0.5, 1.25, Math.floor(k / 3) + 0.5);
     return `<path fill="${plain}" d="M${x - 4} ${y - 3}v3a4 2.3 0 0 0 8 0v-3z"/><ellipse cx="${x}" cy="${y - 3}" rx="4" ry="2.3" fill="${light}"/>`;
   });
-  return `<svg viewBox="-21 -20 52 50" aria-hidden="true"><g stroke="#16242e" stroke-width="1.5" stroke-linejoin="round">
+  return `<svg viewBox="-21 -20 52 50" aria-hidden="true"><g stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round">
     ${face(plain, [0, 0, 2], [3, 0, 2], [3, 1.25, 2], [0, 1.25, 2])}${face(dark, [3, 0, 0], [3, 0, 2], [3, 1.25, 2], [3, 1.25, 0])}
-    ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g><g fill="none" stroke="#16242e" stroke-width=".16" stroke-linecap="round">${print(1.5, 2, 1)}${print(3, 1, -1)}</g></svg>`;
+    ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g><g fill="none" stroke="var(--ink)" stroke-width=".16" stroke-linecap="round">${print(1.5, 2, 1)}${print(3, 1, -1)}</g></svg>`;
 }
 
 /** The chosen language, in the region of the browser: 31 December in the United Kingdom, December 31 in the United States. */
@@ -307,6 +308,12 @@ function frame() {
   drawSlot(scene, camera);
   const settled = (Object.keys(goal) as (keyof Camera)[]).every((key) => camera?.[key] === goal[key]);
   if (!settled || since < landing + 2) wake();
+}
+
+/** Draws at once, when the canvas is about to be shown or printed: a browser does not keep its picture any longer. */
+function drawNow() {
+  cancelAnimationFrame(asked);
+  frame();
 }
 
 /** The red slot of the chosen week. */
@@ -530,11 +537,18 @@ canvas.addEventListener("webglcontextrestored", () => {
   render();
 });
 calm.addEventListener("change", wake);
-new ResizeObserver(() => {
-  scene?.resize(view.clientWidth, view.clientHeight); // it empties the canvas: draw at once
-  cancelAnimationFrame(asked);
-  frame();
+new ResizeObserver(([{ contentRect }]) => {
+  scene?.resize(view.clientWidth, view.clientHeight); // it empties the canvas
+  $("slot").setAttribute("viewBox", `0 0 ${contentRect.width} ${contentRect.height}`); // on paper, the slot follows the size of the picture
+  drawNow();
 }).observe(view);
+matchMedia("(min-resolution: 1.5dppx)").addEventListener("change", wake); // on a sharper screen, the view keeps its size. Between two screens on the same side of 1.5, the next gesture draws it again
+let scrolled = 0; // on paper the page is shorter: Chrome and Safari would leave it at the top
+addEventListener("beforeprint", () => {
+  scrolled = scrollY;
+  drawNow();
+});
+addEventListener("afterprint", () => requestAnimationFrame(() => scrollTo(0, scrolled))); // not at once: Firefox still holds the page of the paper
 
 start();
 say("");
