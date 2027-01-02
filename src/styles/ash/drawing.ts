@@ -114,7 +114,7 @@ export function draw(canvas: HTMLCanvasElement, over: SVGSVGElement): Drawing {
       }
       const share = (speed: number) => (calm || (!drawn && !camera) ? 1 : 1 - Math.exp(-Math.min(0.05, since) * speed));
       const glide = (key: keyof Camera, speed = 4.2) => (Math.abs(to[key] - from[key]) < 0.002 ? to[key] : from[key] + (to[key] - from[key]) * share(speed));
-      const seen = { x: glide("x"), y: glide("y"), zoom: glide("zoom"), turn: glide("turn"), shift: glide("shift"), shade: glide("shade", to.shade > from.shade ? 14 : 4.2) }; // the words come back before the sheet has left their place
+      const seen = { x: glide("x"), y: glide("y"), zoom: glide("zoom"), turn: glide("turn"), shift: glide("shift"), shade: glide("shade", to.shade > from.shade ? 14 : 1.6) }; // the smoke is there before the sheet gets under the words, and lifts once it has left
       camera = seen;
       front = calm || goal === WHITE || Math.abs(goal - front) < 0.02 ? goal : front + (goal - front) * (1 - Math.exp(-Math.min(0.05, since) * 2.4));
       drawn = time;
