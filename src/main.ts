@@ -351,6 +351,10 @@ $("cancel").addEventListener("click", () => {
   $("fix-birth").focus();
 });
 
+// Firefox leaves a control where it is when only a part of it is hidden. A button must not move under the pointer, and a date is not always :focus-visible.
+$("words").addEventListener("focusin", ({ target }) => {
+  if ((target as Element).matches(":focus-visible, input")) (target as Element).scrollIntoView({ block: "nearest" });
+});
 $("previous").addEventListener("click", () => select(week - 1));
 $("next").addEventListener("click", () => select(week + 1));
 $("this-week").addEventListener("click", () => {

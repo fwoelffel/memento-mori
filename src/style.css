@@ -25,7 +25,7 @@ button { cursor: pointer; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 main { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 32px; height: 100dvh; padding: 24px; }
-#words { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; scroll-padding-block: 8px; margin: -6px; padding: 6px; }
+#words { position: relative; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; scroll-padding-block: 8px; margin: -6px; padding: 6px; }
 #building { display: grid; gap: 16px; }
 h1 { font-size: 2.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
 #lead { margin-top: 8px; font-size: 1.125rem; }
@@ -45,7 +45,9 @@ input[type="date"] { appearance: none; }
 input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--ink); -webkit-text-fill-color: #fff; }
 #setup { display: grid; gap: 8px; }
 #setup label { font-weight: 800; }
-#dates { margin-bottom: 10px; }
+#when { align-items: baseline; margin-bottom: 10px; }
+/* 44 px high without a gap below, so that the bricks hardly move when the week changes. */
+#this-week { margin-bottom: -10px; }
 #day { flex: 1; width: auto; min-width: 150px; min-height: 44px; font-size: 1rem; }
 
 .solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: #fff; font-size: 1.125rem; font-weight: 800; }
@@ -119,7 +121,10 @@ footer p { flex-basis: 100%; }
   body:not(.admiring) #view { position: sticky; top: 16px; z-index: 1; box-shadow: 0 0 0 16px var(--sky); }
   /* Its round corners leave gaps at the top. On an iPhone, Safari also takes this colour for the status bar, where the form would show. */
   body:not(.admiring) #top { position: fixed; inset: 0 0 auto; z-index: 1; height: 16px; background: var(--sky); }
-  html { scroll-padding-top: calc(max(44svh, 260px) + 32px); }
+  /* Nothing falls without WebGL 2: its message does not take the place of the form. */
+  #view:has(#no-scene:not([hidden])) { position: relative; }
+  /* 8 px more than the sky, and 8 px at the bottom, for the focus ring. */
+  html { scroll-padding-block: calc(max(44svh, 260px) + 40px) 8px; }
 }
 /* A phone held sideways. */
 @media (min-width: 600px) and (max-width: 860px) and (max-height: 480px) {
@@ -134,9 +139,11 @@ footer p { flex-basis: 100%; }
   h1 { font-size: 2.125rem; }
   #words, #building { gap: 10px; }
   #bricks svg { height: 44px; }
+  #text { min-height: 44px; }
+  #hint { margin-block: 4px 6px; }
 }
-/* At these widths, the name of the last category can add a third line to the hint, and the bricks must not move. */
-@media (max-width: 380px) {
+/* In a column this narrow, the name of the last category can add a third line to the hint, and the bricks must not move. */
+@media (max-width: 380px), (min-width: 600px) and (max-width: 740px) and (max-height: 480px) {
   #hint { min-height: 3lh; }
 }
 @media (prefers-reduced-motion: reduce) {
