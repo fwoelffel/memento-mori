@@ -18,10 +18,12 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 | Red | `#e2382c` | where the brick goes, a refused field, caret and `accent-color` |
 | Deep red | `#96180f` | error text: red is too faint to read on the sky |
 | Placeholder | `#4c6675` | the words that wait in a field |
-| Empty date | `#3f5868` | the date of birth not yet given, in Safari |
+| Empty date | `#3f5868` | the date of birth not yet given, in Safari and Chrome |
 | Ink, lighter | `#2b4352` | a solid button under the pointer |
 
-Values live in `src/style.css`, and those the scene draws with in `src/main.ts`. A lived week is white in one of three tones, `#ffffff`, `#f3f9fc` or `#e9f3f8`, so that the field reads as many bricks.
+Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. Change every copy together.
+
+A lived week is white in one of three tones, `#ffffff`, `#f3f9fc` or `#e9f3f8`, so that the field reads as many bricks.
 
 Each category has three shades (`COLORS` in `main.ts`). On the plate, a brick takes one, so that neighbours can be told apart. In the small bricks of the page, the three are its faces: plain in front, light on top, dark on the side.
 
@@ -44,20 +46,20 @@ Figtree, served by the site itself, falling back to `sans-serif`. Sizes are in r
 | `2.75rem` (44 px) | title of the page, weight 800 |
 | `2.125rem` (34 px) | that title at 860 px wide or less, or 720 px high or less |
 | `1.25rem` (20 px) | headings, weight 800 |
-| `1.125rem` (18 px) | sentence under the title, fields, solid buttons, dialogs |
+| `1.125rem` (18 px) | sentence under the title, fields, solid buttons, the question of a dialog |
 | `1rem` (16 px) | everything else, weight 500 |
 | `0.9375rem` (15 px) | hint under the field, footer |
 
-Weight 800 is for what is looked for (titles, labels, bricks), 700 for links, errors and messages.
+Weight 800 is for what is looked for (titles, the label of the date of birth, solid buttons, bricks), 700 for links, errors and messages.
 
 ## Layout
 - **Two columns**: words in `420px`, the view in the rest, both as high as the window. The words scroll alone, with a shade at the bottom while there are more. In a window 720 px high or less, they close up.
 - **860 px wide or less**: one column, the view first, `44svh` high and `260px` at least. `svh`, so that it does not change size when the browser hides its bars.
-- **The view stays in sight** (sticky) while the form scrolls under it, so that a brick is seen falling. Not in a window under 500 px high. The sky-coloured shadow around it hides what scrolls there. `#top` is there so that Safari takes the sky for its bars.
+- **The view stays in sight** (sticky) while the form scrolls under it, so that a brick is seen falling. Not in a window under 500 px high. The sky-coloured shadow around it hides what scrolls there. `#top` fills the gaps its round corners leave at the top, and gives Safari the sky for its status bar.
 - **A phone held sideways** (600 to 860 px wide, 480 px high or less): two equal columns again.
 - **To admire**: the view takes the whole window, with one button to come back.
 
-**The Still Buttons Rule.** What is pressed again and again must not move: what comes and goes sits below the bricks, or has its room kept.
+**The Still Buttons Rule.** What is pressed again and again must not move: placing or taking out a brick leaves the brick buttons where they are. What comes and goes sits below them, or has its room kept. Going to another week can still move them, because the card above grows with "Back to today", a date error or dates on two lines.
 
 **Messages.** A date error sits under its field. Every other message sits under the bricks, next to "Undo".
 
@@ -77,7 +79,7 @@ No drop shadow in the interface: the ink line and the white do the work, and rel
 - **Field**: paper, `52px` high (the date to go to is smaller: `44px` high, words in `1rem`); the border of the date of birth turns red when it is refused.
 - **Card**: paper, line and radius; the dialogs are cards too.
 - **Small brick**: in lists, a moment shows its brick, with its category in words.
-- **Focus**: `3px` of ink, `3px` away, on everything. Never remove it.
+- **Focus**: `3px` of ink on everything, `3px` away, or `3px` inside for the rows of the list, which would cut it. Never remove it.
 
 ## Motion
 Placing a brick is the one moment of show: it alone falls, squashes and settles, and the bricks around it jump. The plate never moves. The camera glides to the chosen week. A brick to come is see-through.
