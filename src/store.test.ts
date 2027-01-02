@@ -1,17 +1,18 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test, type TestContext } from "node:test";
-import { browserStore, linkStore } from "./store.ts";
+import { browserStore, linkStore, serverStore } from "./store.ts";
 
 const demo = readFileSync(new URL("../public/demo-life.json", import.meta.url), "utf8");
 const open = (answer: () => Response) => linkStore("life.json", async () => answer()).load();
 
-/** Gives the test a browser storage of its own. */
-function keepIn(t: TestContext, storage: Pick<Storage, "getItem" | "setItem">) {
-  const real = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true });
-  t.after(() => (real ? Object.defineProperty(globalThis, "localStorage", real) : Reflect.deleteProperty(globalThis, "localStorage")));
+/** Gives the test something of a browser, which is taken back after it. */
+function lend(t: TestContext, name: string, value: unknown) {
+  const real = Object.getOwnPropertyDescriptor(globalThis, name);
+  Object.defineProperty(globalThis, name, { value, configurable: true });
+  t.after(() => (real ? Object.defineProperty(globalThis, name, real) : Reflect.deleteProperty(globalThis, name)));
 }
+const keepIn = (t: TestContext, storage: Pick<Storage, "getItem" | "setItem">) => lend(t, "localStorage", storage);
 
 test("the demo is a life that opens", async () => {
   const loaded = await open(() => new Response(demo));
@@ -54,4 +55,31 @@ test("a life the browser refuses to save is not replaced by the one it had", asy
 test("an empty text is no life, rather than one that cannot be read", async (t) => {
   keepIn(t, { getItem: () => "", setItem: () => {} });
   assert.deepEqual(await browserStore().load(), { life: null });
+});
+
+test("a life that cannot be read is set aside before another takes its place", async (t) => {
+  const kept = new Map([["memento-mori", "{oops"]]);
+  keepIn(t, { getItem: (key) => kept.get(key) ?? null, setItem: (key, text) => void kept.set(key, text) });
+  const store = browserStore();
+  assert.deepEqual(await store.load(), { life: null, problem: "unreadable" });
+  assert.equal(await store.save({ birth: "1991-05-14", moments: [] }), null);
+  assert.equal(kept.get("memento-mori:unreadable"), "{oops");
+});
+
+test("a server out of reach is asked again every 5 s", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  lend(t, "document", { addEventListener() {} });
+  lend(t, "addEventListener", () => {});
+  let told = 0;
+  const store = serverStore(async () => {
+    throw new TypeError("cut");
+  });
+  store.watch(() => told++);
+  for (const times of [1, 2]) {
+    await store.load();
+    t.mock.timers.tick(4_999);
+    assert.equal(told, times - 1);
+    t.mock.timers.tick(1);
+    assert.equal(told, times);
+  }
 });
