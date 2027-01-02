@@ -86,7 +86,10 @@ const isSame = (one: Life | null, other: Life | null) => !!one && !!other && for
 async function open() {
   const loaded = await store.load();
   if (!loaded) return;
-  misfit = loaded.life && !fits(loaded.life, today()) ? loaded.life : null;
+  const wrong = loaded.life && !fits(loaded.life, today()) ? loaded.life : null;
+  // Whether the form was correcting another life, or one that is gone. For the same one, a date being typed stays.
+  const isStale = wrong ? !isSame(wrong, misfit) : !loaded.life && (fixing || !!misfit);
+  misfit = wrong;
   if (misfit) loaded.life = null;
   if (loaded.life && loaded.life.birth !== life?.birth) choose(thisWeek(loaded.life)); // the same number would be another week
   const wasOnlyHere = problem === "notSaved";
@@ -95,12 +98,13 @@ async function open() {
   isLoaded = true;
   ({ life, problem } = loaded);
   if (wasOnlyHere) say(words.outdated);
-  else if (problem || isStanding) say("");
+  else if (problem || isStanding || isStale) say("");
   before = null;
   if (!life) admiring = fixing = false; // a plate without a life has neither words nor buttons, and nothing to cancel back to
-  if (misfit) {
-    $<HTMLInputElement>("birth").value = misfit.birth;
-    checkBirth();
+  if (isStale) {
+    $<HTMLInputElement>("birth").value = misfit?.birth ?? "";
+    if (misfit) checkBirth();
+    else clearErrors();
   }
   const focused = document.activeElement;
   render();
@@ -116,7 +120,7 @@ function refocus(focused: Element | null) {
 async function change(next: Life, message: string) {
   before = life;
   life = next;
-  misfit = null;
+  misfit = refused = null;
   if (problem !== "offline") problem = undefined; // only open() knows that the server is back
   say(problem ? words[problem] : message); // a server out of reach is about to refuse the change
   const trouble = await store.save(next);
