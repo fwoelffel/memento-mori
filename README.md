@@ -13,7 +13,7 @@ It shows an invented life: touch anything, nothing you change is kept. Or [build
 <a href="https://memento-mori.fwoelffel.me/?life=demo-life.json">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/plate.webp">
-    <img src="docs/placing.webp" alt="A whole life on one plate, in 3D: white bricks for the weeks lived, bricks of every colour piled up over the last years, and a few see-through bricks on the weeks to come. When the picture moves, it starts close to the week in progress, beside the six bricks to place: a few words are typed, a yellow brick falls, then a pink one on top of it, those around them jump, and the view draws back to the whole plate.">
+    <img src="docs/placing.webp" alt="A whole life on one plate, in 3D: white bricks for the weeks lived, bricks of every colour piled up over the last years, and a few see-through bricks on the weeks to come. When the picture moves, it goes close to the week in progress, beside the six bricks to place: a few words are typed, a yellow brick falls, then a pink one on top of it, those around them jump, and the view draws back to the whole plate.">
   </picture>
 </a>
 
