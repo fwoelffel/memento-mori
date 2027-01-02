@@ -46,7 +46,7 @@ let isLoaded = false;
 let problem: Problem | "notSaved" | undefined; // what is still wrong
 let before: Life | null = null; // what "Undo" goes back to
 let week = 0;
-let seenDay = today(); // the last day the chosen week was compared with
+let seenDay = today(); // the day the week was chosen, or last compared with the one in progress
 let last: Category = CATEGORIES[0];
 let fixing = false; // the birth date is being corrected
 let admiring = false;
@@ -54,10 +54,16 @@ let fallen: { moment: Moment; start: number } | null = null; // the last brick p
 
 const thisWeek = ({ birth }: Life, day = today()) => Math.min(weekOf(birth, day), WEEKS - 1);
 
+/** The only way to set the week: without its day, followDay() would take the week in progress for one that was chosen. */
+function choose(next: number) {
+  week = next;
+  seenDay = today();
+}
+
 async function open() {
   const loaded = await store.load();
   if (!loaded) return;
-  if (loaded.life && !life) week = thisWeek(loaded.life);
+  if (loaded.life && !life) choose(thisWeek(loaded.life));
   const wasOnlyHere = problem === "notSaved";
   const isStanding = $("message").textContent === standing(); // rather than what became of the last change
   isLoaded = true;
@@ -72,7 +78,7 @@ async function open() {
 async function change(next: Life, message: string) {
   before = life;
   life = next;
-  problem = undefined;
+  if (problem !== "offline") problem = undefined; // only open() knows that the server is back
   say(message);
   const trouble = await store.save(next);
   if (!trouble) return;
@@ -314,8 +320,7 @@ function weekAt(px: number, py: number): number | null {
 // ---------- What the person does
 function select(next: number) {
   if (next < 0 || next >= WEEKS) return;
-  week = next;
-  seenDay = today();
+  choose(next);
   say("");
   before = null;
   render();
@@ -363,7 +368,7 @@ $("setup").addEventListener("submit", (event) => {
   fixing = false;
   void change({ birth: field.value, moments: life?.moments ?? [] }, "");
   before = null;
-  week = thisWeek(life!);
+  choose(thisWeek(life!));
   render();
   $("text").focus();
 });
@@ -460,7 +465,7 @@ let picked: Life | null = null;
 
 function bringIn(next: Life) {
   void change(next, words.imported);
-  week = thisWeek(next);
+  choose(thisWeek(next));
   fallen = null;
   render();
   $("address").focus();
@@ -490,8 +495,10 @@ function followDay() {
   if (document.hidden || now === seenDay) return;
   const next = life && week === thisWeek(life, seenDay) && !$<HTMLInputElement>("text").value ? thisWeek(life) : week;
   seenDay = now;
+  const focused = document.activeElement;
   if (next === week) render();
   else select(next);
+  if (focused && !focused.checkVisibility()) $("address").focus(); // a cross was written again, or Undo is gone
 }
 document.addEventListener("visibilitychange", followDay);
 addEventListener("focus", followDay);

@@ -43,7 +43,7 @@ export function browserStore(): Store {
       const saved = read(LIFE);
       if (saved === known) return null; // and a life that could not be saved stays on the page
       known = saved;
-      if (saved === null) return { life: null };
+      if (!saved) return { life: null };
       const life = parseLife(saved);
       if (life) return { life };
       write(UNREADABLE, saved);
