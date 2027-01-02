@@ -1,6 +1,6 @@
 /** Draws bricks and studs in 3D with WebGL 2: one mesh for each, repeated, a shadow map and a camera without perspective. It knows nothing of weeks. */
 export type Color = readonly [number, number, number];
-/** One unit is a stud. `mark`: what is printed on it, from 1 to 5 a ring, a cross, a dot, a line and a bar (0: nothing). `start` and `drop`: when it falls, in seconds, and from how high (0: it is at rest). */
+/** One unit is a stud. `mark`: what is printed on it, from 1 to 5 a ring, a cross, a dot, a line and a bar (0: nothing). `start` and `drop`: when it falls, in seconds on the clock given to `render()`, and from how high (0: it is at rest). */
 export type Box = { x: number; y: number; z: number; length: number; height: number; depth: number; color: Color; mark: number; studs: boolean; glass: boolean; start: number; drop: number };
 /** `x`, `z`: the point of the plate in the middle of the view. `zoom`: pixels per stud. */
 export type Camera = { x: number; z: number; zoom: number; yaw: number; pitch: number };

@@ -160,7 +160,7 @@ function momentEntries(moments: Moment[]): HTMLLIElement[] {
   });
 }
 
-/** Writes the page again from the life and the chosen week, and lays the bricks. */
+/** Writes the page again from the life and the chosen week. The bricks are only laid again for another life, another day or another scene. */
 function render() {
   const now = today();
   const setup = !life || fixing;
@@ -203,7 +203,8 @@ function render() {
     $("dates").textContent = dateFormat().formatRange(start * 864e5, end * 864e5);
     // Another week or another language: what was said of it is no longer true.
     if (!$("heard").textContent.startsWith(`${$("address").textContent}. ${$("dates").textContent}`)) $("heard").textContent = "";
-    const inWeek = moments.filter((moment) => weeksOf(birth, moment)[0] <= week && week <= weeksOf(birth, moment)[1]);
+    const [from, to] = [toIso(start), toIso(end)]; // dates written this way sort as text: nothing to parse for each moment
+    const inWeek = moments.filter((moment) => moment.start <= to && from <= moment.end);
     $("moments").replaceChildren(...inWeek.map(momentLine));
     $("previous").ariaDisabled = String(week === 0);
     $("next").ariaDisabled = String(week === WEEKS - 1);
@@ -224,7 +225,8 @@ function render() {
     button.lastChild!.textContent = words.categories[CATEGORIES[k]];
     button.classList.toggle("last", CATEGORIES[k] === last);
   }
-  build(now);
+  if (life !== laidFrom.life || now !== laidFrom.now || scene !== laidFrom.scene) build(now);
+  wake();
 }
 
 // ---------- The bricks
@@ -237,6 +239,7 @@ const clock = () => performance.now() / 1000;
 const DROP = 6;
 let scene: Scene | null = null;
 let heights: number[] = Array<number>(WEEKS).fill(0);
+let laidFrom: { life: Life | null; now: number; scene: Scene | null } = { life: null, now: 0, scene: null }; // a life is replaced, never changed in place: comparing it is enough
 
 function start() {
   try {
@@ -249,6 +252,7 @@ function start() {
 }
 
 function build(now: number) {
+  laidFrom = { life, now, scene };
   const box = { depth: 1, mark: 0, studs: true, glass: false, start: 0, drop: 0 };
   const boxes: Box[] = [{ ...box, x: -0.7, y: -1, z: -0.7, length: ROW + 1.4, height: 1, depth: YEARS + 1.4, color: PLATE, studs: false }];
   for (let row = 0; row < YEARS; row++) boxes.push({ ...box, x: 0, y: 0, z: row, length: ROW, height: 0, color: STUD });
@@ -258,12 +262,11 @@ function build(now: number) {
     for (const { week: at, length, y, height, moment, future } of laid.bricks) {
       const [x, z] = [at % ROW, Math.floor(at / ROW)];
       const color = moment ? SHADES[moment.category][Math.round(at + y) % 3] : WHITES[(z * 7 + x) % 3];
-      const falls = fallen && moment === fallen.moment && !calm.matches ? { start: fallen.start, drop: DROP } : {};
-      boxes.push({ ...box, x, y, z, length, height, color, mark: moment ? Object.keys(MARKS).indexOf(moment.category) : 0, glass: future ?? false, ...falls });
+      const drop = moment && moment === fallen?.moment && !calm.matches ? DROP : 0;
+      boxes.push({ ...box, x, y, z, length, height, color, mark: moment ? Object.keys(MARKS).indexOf(moment.category) : 0, glass: future ?? false, drop });
     }
   }
   scene?.set(boxes);
-  wake();
 }
 
 let camera: Camera | null = null;
@@ -297,12 +300,13 @@ function frame() {
   const from = camera ?? goal;
   const glide = (key: keyof Camera) => (Math.abs(goal[key] - from[key]) < 0.002 ? goal[key] : from[key] + (goal[key] - from[key]) * share);
   camera = { x: glide("x"), z: glide("z"), zoom: glide("zoom"), yaw: glide("yaw"), pitch: glide("pitch") };
-  const landing = fallen && !calm.matches ? fallen.start + fallTime(DROP) : -9;
+  const since = time - (fallen?.start ?? time); // counted from the last brick: in a page left open for days, the clock is too large a number for the shader
+  const landing = fallen && !calm.matches ? fallTime(DROP) : -9;
   const at = fallen && life ? weeksOf(life.birth, fallen.moment)[0] : 0;
-  scene.render(camera, time, { x: (at % ROW) + 0.5, z: Math.floor(at / ROW) + 0.5, time: landing }, SKY);
+  scene.render(camera, since, { x: (at % ROW) + 0.5, z: Math.floor(at / ROW) + 0.5, time: landing }, SKY);
   drawSlot(scene, camera);
   const settled = (Object.keys(goal) as (keyof Camera)[]).every((key) => camera?.[key] === goal[key]);
-  if (!settled || time < landing + 2) wake();
+  if (!settled || since < landing + 2) wake();
 }
 
 /** The red slot of the chosen week. */
