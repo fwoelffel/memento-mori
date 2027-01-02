@@ -2,10 +2,17 @@
 
 How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 
+The page has two styles, each a whole look of its own: **Bricks**, the one it opens on, and **Ash**, dark. What holds in both:
+- **They share the page, not the look.** Same places to press, same order, same keyboard, in the same HTML. Form, typeface, words and movement belong to each.
+- **The system theme changes nothing.** The person chooses a style, not the light of the room. Each declares `color-scheme: only …`, and the colour around the page (`theme-color`) is its background.
+- **Nothing is waited for in white.** A page that remembers Ash opens on its night, before its sheet is there.
+
+# Bricks
+
 ## Overview
 **Creative North Star: "the building instructions".** A sky, a plate of studs, an ink line around each piece, white cards with round corners, a red outline where the next brick goes. The colour belongs to the moments: the interface stays in sky, ink and white, so that a life is the most colourful thing on the screen.
 
-**Light only, on purpose.** "Dark or morbid" is how this product fails. `index.html` declares `color-scheme: only light` and there is no dark rule: with a dark system theme, the page looks the same. `only` counts: without it, a browser that darkens sites turns the cards black and the words pale on the sky.
+**Light only, on purpose.** "Dark or morbid" is how the bricks fail. `index.html` declares `color-scheme: only light` and there is no dark rule: with a dark system theme, the page looks the same. `only` counts: without it, a browser that darkens sites turns the cards black and the words pale on the sky.
 
 ## Colors
 | Colour | Value | Role |
@@ -97,6 +104,56 @@ Placing a brick is the one moment of show: it alone falls, squashes and settles,
 - **Do** keep white for what is lived and see-through for what is to come.
 
 ### Don't:
-- **Don't** add a dark theme.
+- **Don't** darken the bricks: what is dark is another object, Ash.
 - **Don't** paint the interface with the colour of a category; red alone has a second role.
 - **Don't** write in `#e2382c` on the sky.
+
+# Ash
+
+## Overview
+**Creative North Star: "a letter in the fire".** A life is one sheet of paper, ruled with a line for each year and a dash for each week, folded in three as a letter is. It has been burning from the bottom since the day one was born. Above the fire, the paper is white, and lit by it. Under it, the ash holds together, and what was lived still glows there, as writing does on a burnt letter.
+
+The fire is the only light and the only colour. The words lie in what it does not light: no card, no frame, no picture beside them.
+
+## Colors
+| Colour | Value | Role |
+| --- | --- | --- |
+| Night | `#070504` | background of the page, and what is around the sheet |
+| Bone | `#efe4d3` | text, and the one solid button |
+| Dim | `#b9a892` | labels, dates, hints |
+| Placeholder | `#a8967f` | the words that wait in a field |
+| Ember | `#ffa45c` | focus, errors, messages, the word that Enter takes, and what is under the pointer |
+
+They live in `ash.css`. The colours of the paper, of the ash and of the fire are in the shader of `fire.ts`, which ends on the night of the page: change them together. `src/page.css` holds the night too, for the opening.
+
+**The Worst Light Rule.** The words stand on a fire that moves: their contrast is measured against the brightest picture, when a moment catches, and stays above 4.5:1. The smoke they lie in is there for that: the shader (`lit`) puts out what is behind the words, the button in the corner and the ages.
+
+## Typography
+Averia Serif Libre, the average of many typefaces, whose edges look worn. Light for the title, regular for everything else: size makes the order, never weight. `3.5rem` for the title (`2.75rem` in a low window, `2rem` on a phone), `1.375rem` to `1.5rem` for the week and the six words, `1.0625rem` for the rest, `1rem` at least.
+
+## Layout
+- **The fire fills the window**, and the words lie over its left. To watch it burn, they go, save for the title and what is left, and the whole sheet goes beside these or the other side of them, wherever it is larger.
+- **The list** takes the place of the words, and the fire goes on beside it.
+- **860 px wide or less**: the fire first, `42svh` high, and it stays in sight (sticky) while the words scroll under it. "Watch it burn" has its own bar below, where no week is touched by mistake.
+- **A phone held sideways**: the words beside the fire again.
+- **On paper**: the whole sheet, whatever the window, its ash in black ink and its moments left white. The chosen week and its moments are written above it.
+
+## Components
+- **A moment**: a stroke of handwriting on its week, one for each, up to four, and a fifth across. What lasted runs along the line. It glows in the ash, and is in pencil on the paper.
+- **The chosen week**: a loop drawn by hand, light with a black casing, to be seen on the fire as on the paper. It goes out while an ember is being born under it.
+- **The ages**, every ten years, on the right edge of the sheet or of the view.
+- **The six words**: a category is a word, large, without a picture. It warms up under the pointer. The last one used is underlined: it is what Enter takes.
+- **Field**: a line to write on.
+- **Focus**: `2px` of ember, `4px` away.
+
+## Motion
+Blowing on a moment is the one moment of show: the fire draws back as before a breath, the week catches, the whole sheet is lit by it, the light runs along the old embers, and the stroke stays. To come, it is written in pencil instead, and the fire only shivers.
+
+The fire never stops, but rests at 30 pictures a second. A graphics card that cannot keep up gets fewer pixels. It climbs from the bottom of the sheet when the page opens: a whole life in two seconds.
+
+**Reduce motion**: one still picture of the fire, drawn again only when something changes. No spark, no climb, no glide.
+
+## Don't:
+- **Don't** add a skull, a clock, a cross or a grave: the sheet is enough.
+- **Don't** light anything but the fire and what it touches.
+- **Don't** give a category a colour here.

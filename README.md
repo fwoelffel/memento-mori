@@ -24,7 +24,7 @@ A life is hard to see from the inside. A few big days stand out, the rest runs t
 
 Here it becomes something you can look at: a plate with a row for each year, and a brick wherever something happened. The weeks to come are on it too, as room to fill.
 
-The name is an old Latin reminder that life has an end. Here, that only sets the scale, a plate of 90 years: the rest is what you build on it.
+The name is an old Latin reminder that life has an end. With the bricks, that only sets the scale, a plate of 90 years: the rest is what you build on it. [With the ash](#or-watch-it-burn), it is the whole subject.
 
 ## Your first hour
 You enter your date of birth, press "Build my life", and the white bricks are there, row under row, up to the week you are in, framed in red.
@@ -48,6 +48,13 @@ After that, a minute now and then is enough: the page opens on the week in progr
 - **Room for mistakes.** Undo the brick you have just placed or taken out. If the date of birth was wrong, correct it: your moments keep their dates.
 - **More than one way in.** Everything can be done with the keyboard, a category has its mark as well as its colour, and "Reduce motion" is respected.
 - **On a computer and on a phone**, in English and in French. The bricks are drawn with WebGL 2: in a browser without it, the page works in words.
+
+## Or watch it burn
+At the bottom of the page, "Dark style: Ash" turns the bricks into something else. The same life is now a single sheet of paper, with a line for each year, and it has been burning from the bottom since the day you were born. The moments you lived are embers that do not go out. The white above is what you have left, and the page says how many weeks that is.
+
+![The whole sheet in the dark. Under a line of fire across its middle, the years lived are black ash where the moments glow like handwriting. Above it, the paper is still white, with a few pencil strokes on the weeks to come, and the ages are written along its edge, from 10 to 90.](docs/ash.webp)
+
+It does everything the bricks do, and your browser remembers the one you chose.
 
 ## What you can do with it
 - **Put the past in order.** Get out the old photos, find the week of each, and see what came before what.
@@ -78,4 +85,4 @@ With the version of Node given in `.nvmrc`, `npm ci` then `npm run dev` starts i
 The rules are in [CONTRIBUTING.md](CONTRIBUTING.md), and what the product is and is not in [PRODUCT.md](PRODUCT.md).
 
 ## Licence
-[MIT](LICENSE). The typeface, Figtree, is under the [SIL Open Font License](public/fonts/figtree-OFL.txt).
+[MIT](LICENSE). The typefaces are under the SIL Open Font License: [Figtree](public/fonts/figtree-OFL.txt) and [Averia Serif Libre](public/fonts/averia-serif-libre-OFL.txt).

@@ -58,6 +58,6 @@ Its length follows the change: one sentence is enough for a typo. Keep it true a
 
 ## Before you merge
 1. `npm run check` exits with 0.
-2. A change to what is seen has been looked at: with the keyboard and by touch, with a light and a dark system theme, where the page must look the same, with "Reduce motion", on a computer and on a phone, Safari included.
+2. A change to what is seen has been looked at, in both styles: with the keyboard and by touch, with a light and a dark system theme, where the page must look the same, with "Reduce motion", on a computer and on a phone, Safari included.
 3. Every document the change makes wrong is updated in the same pull request: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CLAUDE.md`.
 4. The description holds everything "Pull requests" asks for, as the change now stands.
