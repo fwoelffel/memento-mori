@@ -204,8 +204,9 @@ function render() {
     $("dates").textContent = dateFormat().formatRange(start * 864e5, end * 864e5);
     // Another week or another language: what was said of it is no longer true.
     if (!$("heard").textContent.startsWith(`${$("address").textContent}. ${$("dates").textContent}`)) $("heard").textContent = "";
-    const [from, to] = [toIso(start), toIso(end)]; // dates written this way sort as text: nothing to parse for each moment
-    const inWeek = moments.filter((moment) => moment.start <= to && from <= moment.end);
+    const [from, to] = [toIso(start), toIso(end)]; // dates written this way sort as text: only the moments that touch the week are parsed
+    const isOn = ([first, last]: [number, number]) => first <= week && week <= last;
+    const inWeek = moments.filter((moment) => moment.start <= to && from <= moment.end && isOn(weeksOf(birth, moment)));
     $("moments").replaceChildren(...inWeek.map(momentLine));
     $("previous").ariaDisabled = String(week === 0);
     $("next").ariaDisabled = String(week === WEEKS - 1);
@@ -254,7 +255,7 @@ function start() {
 
 function build(now: number) {
   laidFrom = { life, now, scene };
-  const box = { depth: 1, mark: 0, studs: true, glass: false, start: 0, drop: 0 };
+  const box = { depth: 1, mark: 0, studs: true, glass: false, drop: 0 };
   const boxes: Box[] = [{ ...box, x: -0.7, y: -1, z: -0.7, length: ROW + 1.4, height: 1, depth: YEARS + 1.4, color: PLATE, studs: false }];
   for (let row = 0; row < YEARS; row++) boxes.push({ ...box, x: 0, y: 0, z: row, length: ROW, height: 0, color: STUD });
   if (life) {
