@@ -18,7 +18,7 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 | Red | `#e2382c` | where the brick goes, a refused field, caret |
 | Deep red | `#96180f` | error text: red is too faint to read on the sky |
 | Placeholder | `#4c6675` | the words that wait in a field |
-| Empty date | `#3f5868` | the date of birth not yet given, in Safari and Chrome |
+| Empty date | `#3f5868` | the date of birth not yet given, in Safari |
 | Ink, lighter | `#2b4352` | a solid button under the pointer |
 
 Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. `public/icon.svg` and `docs/try-the-demo.svg` write the ink and the three reds of Family again. The pictures show them all: `public/apple-touch-icon.png`, `public/share.png` and those of the README in `docs/`. Change every copy together, and take the pictures again.
@@ -58,9 +58,9 @@ Weight 800 is for what is looked for (titles, the label of the date of birth, so
 - **The view stays in sight** (sticky) while the form scrolls under it, so that a brick is seen falling. Not in a window under 500 px high. The sky-coloured shadow around it hides what scrolls there. `#top` fills the gaps its round corners leave at the top, and gives Safari the sky for its status bar.
 - **A phone held sideways** (600 to 860 px wide, 480 px high or less): two equal columns again.
 - **To admire**: the view takes the whole window, with one button to come back.
-- **On paper**: the plate as it is on the screen, in colour, with the week and its moments beside it, or above it on a narrow sheet. No button, no field, no sky around the words.
+- **On paper**: the plate as it is on the screen, in colour, with the week and its moments beside it, or above it on a narrow sheet. No button, no field, no message, no open list, no sky around the words.
 
-**The Still Buttons Rule.** What is pressed again and again must not move: placing or taking out a brick leaves the brick buttons where they are. What comes and goes sits below them, or has its room kept. Going to another week can still move them, because the card above grows with "Back to today", a date error or dates on two lines.
+**The Still Buttons Rule.** What is pressed again and again must not move: placing or taking out a brick leaves the brick buttons where they are. What comes and goes sits below them, and the sentence above them is the same for every category. Going to another week can still move them, because the card above grows with "Back to today", a date error or dates on two lines.
 
 **Messages.** A date error sits under its field. Every other message sits under the bricks, next to "Undo".
 
@@ -77,12 +77,12 @@ No drop shadow in the interface: the ink line and the white do the work, and rel
 - **Solid button**: ink, white words, `48px` high. One for what a screen is for.
 - **Link button**: every other action, underlined, `44px` high at least; the line thickens under the pointer.
 - **Icon button**: `44px` square, no line. At the end of its range it fades and stays focusable (`aria-disabled`).
-- **Field**: paper, `52px` high (the date to go to is smaller: `44px` high, words in `1rem`); the border of the date of birth turns red when it is refused.
-- **Card**: paper, line and radius; the dialogs are cards too.
+- **Field**: paper, `52px` high (the date to go to is smaller: `44px` high, words in `1rem`, and it goes under its label when larger text would cut the year); the border of the date of birth turns red when it is refused.
+- **Card**: paper, line and radius; the dialogs are cards too, and the page does not move behind them.
 - **Small brick**: in lists, a moment shows its brick, with its category in words.
 - **Focus**: `3px` of ink on everything, `3px` away, or `3px` inside for the rows of the list, which would cut it. Never remove it.
 - **Selected text**: paper on ink. The blue of the browser does not show on the sky.
-- **High contrast** (`forced-colors`): a transparent border becomes visible there. The other brick buttons give theirs the colour of the page, so that only the one Enter places is framed.
+- **High contrast** (`forced-colors`): a transparent border becomes visible there. The other brick buttons give theirs the colour of the page, so that only the one Enter places is framed. The fields follow a dark scheme there, and only there, or the calendar of a date would be black on black.
 - **Icon**: one red brick with the lines of the small bricks, but two studs, taller, and a thicker outline, to be read at 16 px. Nothing behind it in a tab, the sky on the home screen of a phone.
 - **Share picture**: the plate of the demo drawn by the app, with the title and the sentence of the page, in 1200 x 630. Never the life of somebody.
 

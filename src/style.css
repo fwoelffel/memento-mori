@@ -15,7 +15,8 @@
   --round: 14px;
 }
 * { box-sizing: border-box; margin: 0; }
-html { background: var(--sky); }
+/* Room for the focus ring. */
+html { background: var(--sky); scroll-padding-block: 8px; }
 body { font: 500 1rem/1.4 "Figtree", sans-serif; color: var(--ink); caret-color: var(--red); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -42,7 +43,9 @@ input[aria-invalid="true"] { border-color: var(--red); }
 /* With its own look, a date on an iPhone is wider than the column and less than 44 px high. */
 input[type="date"] { appearance: none; }
 /* Safari draws an empty date in a pale blue of its own, which only this property changes. */
-#birth:invalid::-webkit-datetime-edit { -webkit-text-fill-color: #3f5868; }
+@supports (font: -apple-system-body) {
+  #birth:invalid::-webkit-datetime-edit { -webkit-text-fill-color: #3f5868; }
+}
 input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--ink); -webkit-text-fill-color: var(--paper); }
 #setup { display: grid; gap: 8px; }
 #setup label { font-weight: 800; }
@@ -50,7 +53,8 @@ input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month
 /* 44 px high without a gap below, so that the bricks hardly move when the week changes. */
 #this-week { margin-bottom: -10px; }
 #day-error:not(:empty) { margin-top: 6px; }
-#day { flex: 1; width: auto; min-width: 150px; min-height: 44px; font-size: 1rem; }
+/* Goes under its label when the text is too large for a whole date. */
+#day { flex: 1; width: auto; min-width: min(100%, 9.37em); min-height: 44px; font-size: 1rem; }
 
 .solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: var(--paper); font-size: 1.125rem; font-weight: 800; }
 @media (hover: hover) { .solid:hover { background: #2b4352; } }
@@ -86,6 +90,10 @@ dialog p { margin-bottom: 14px; font-size: 1.125rem; }
 #list { width: 100%; }
 #list[open] { display: flex; flex-direction: column; }
 #entries { overflow-y: auto; overscroll-behavior: contain; margin: 4px -6px 0; padding: 0; list-style: none; }
+/* What is out of sight is not laid out, or thousands of moments take long to open. Only in Chromium, the one to know app-region: Firefox and Safari leave these moments without words for a screen reader. */
+@supports (-webkit-app-region: drag) {
+  #entries li { content-visibility: auto; contain-intrinsic-height: auto 57px; }
+}
 #entries button { width: 100%; min-height: 44px; padding: 6px; border: 0; border-radius: 9px; background: none; text-align: start; }
 @media (hover: hover) { #entries button:hover { background: var(--plate); } }
 #entries button:focus-visible { outline-offset: -3px; }
@@ -124,7 +132,7 @@ footer p { flex-basis: 100%; }
   /* Its round corners leave gaps at the top. On an iPhone, Safari also takes this colour for the status bar, where the form would show. */
   body:not(.admiring) #top { position: fixed; inset: 0 0 auto; z-index: 1; height: 16px; background: var(--sky); }
   /* Nothing falls without WebGL 2: its message does not take the place of the form. */
-  #view:has(#no-scene:not([hidden])) { position: relative; }
+  #view:has(#no-scene:not([hidden])) { position: relative; top: 0; }
   /* 8 px more than the sky, and 8 px at the bottom, for the focus ring. */
   html { scroll-padding-block: calc(max(44svh, 260px) + 40px) 8px; }
 }
@@ -132,6 +140,10 @@ footer p { flex-basis: 100%; }
 @media (min-width: 600px) and (max-width: 860px) and (max-height: 480px) {
   body:not(.admiring) main { display: grid; grid-template-columns: 1fr 1fr; height: 100dvh; padding: 12px; }
   body:not(.admiring) #view { height: auto; min-height: 0; }
+}
+/* In one column, the page stays where it is behind an open dialog, and as wide as beside its scrollbar. */
+@media screen and (max-width: 860px) and (not ((min-width: 600px) and (max-height: 480px))) {
+  html:has(dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 }
 /* In two columns, a shade at the bottom of the words while there are more below. */
 @media (min-width: 861px), (min-width: 600px) and (max-height: 480px) {
@@ -144,23 +156,18 @@ footer p { flex-basis: 100%; }
   #text { min-height: 44px; }
   #hint { margin-block: 4px 6px; }
 }
-/* At these widths, the name of the last category can add a line to the hint, and the bricks must not move. */
-@media (min-width: 590px) and (max-width: 690px) {
-  #hint { min-height: 2lh; }
-}
-@media (max-width: 380px), (min-width: 600px) and (max-width: 740px) and (max-height: 480px) {
-  #hint { min-height: 3lh; }
-}
 @media (prefers-reduced-motion: reduce) {
   #bricks svg { transition: none; }
 }
 /* These colours show a border that is transparent, and only one brick is the framed one. */
 @media (forced-colors: active) {
   #bricks button:not(.last) { border-color: Canvas; }
+  /* The calendar of a date is drawn in black otherwise, on black too. */
+  input { color-scheme: light dark; }
 }
 /* On paper: the words, without what only a screen can do, and the picture as it is on the screen, side by side where the sheet is wide enough. No media query for that: Safari compares the window, not the sheet. */
 @media print {
-  #words :is(button, form, footer, .row:has(input)), #admire, #view:has(#no-scene:not([hidden])) { display: none; }
+  #words :is(button, form, footer, .row:has(input)), #admire, #view:has(#no-scene:not([hidden])), #said, .error, #list[open], #replace[open] { display: none; }
   :root body main { display: flex; flex-flow: wrap; align-items: start; gap: 24px; height: auto; padding: 0; }
   html, #words, #view { background: none; }
   #words { flex: 1 1 300px; overflow: visible; margin: 0; padding: 0; }

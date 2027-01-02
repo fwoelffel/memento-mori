@@ -221,7 +221,7 @@ function render() {
     if (!(start <= shown && shown <= end)) day.value = toIso(start);
     $<HTMLInputElement>("text").placeholder = week < here ? words.past : week > here ? words.future : words.present;
   }
-  $("hint").textContent = words.hint(words.categories[last]);
+  $("framed").textContent = words.categories[last];
   for (const [k, button] of [...$("bricks").children].entries()) {
     button.lastChild!.textContent = words.categories[CATEGORIES[k]];
     button.classList.toggle("last", CATEGORIES[k] === last);
