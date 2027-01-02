@@ -51,6 +51,7 @@ let seenDay = today(); // the day the week was chosen, or last compared with the
 let last: Category = CATEGORIES[0];
 let fixing = false; // the birth date is being corrected
 let admiring = false;
+let takenOut = 0; // when a press took a brick out; 0 once another press has come
 let fallen: { moment: Moment; start: number } | null = null; // the last brick placed
 
 const thisWeek = ({ birth }: Life, day = today()) => Math.min(weekOf(birth, day), WEEKS - 1);
@@ -71,7 +72,7 @@ function clearErrors() {
 async function open() {
   const loaded = await store.load();
   if (!loaded) return;
-  if (loaded.life && !life) choose(thisWeek(loaded.life));
+  if (loaded.life && loaded.life.birth !== life?.birth) choose(thisWeek(loaded.life)); // the same number would be another week
   const wasOnlyHere = problem === "notSaved";
   const isStanding = $("message").textContent === standing(); // rather than what became of the last change
   isLoaded = true;
@@ -79,7 +80,15 @@ async function open() {
   if (wasOnlyHere) say(words.outdated);
   else if (problem || isStanding) say("");
   before = null;
+  if (!life) admiring = false; // a plate without a life has neither words nor buttons
+  const focused = document.activeElement;
   render();
+  refocus(focused);
+}
+
+/** The focus goes to the week when what had it is gone: a cross was written again, or Undo is hidden. Without a life, it goes to the date that starts one. */
+function refocus(focused: Element | null) {
+  if (focused && !focused.checkVisibility()) $(life ? "address" : "birth").focus({ preventScroll: true }); // after a tap, the page stays where it is; with the keyboard, "focusin" scrolls to the week
 }
 
 /** Every change goes through here: shown, said, kept, and ready to be undone. */
@@ -134,8 +143,9 @@ function momentLine(moment: Moment): HTMLLIElement {
   text.append(words.categories[moment.category]);
   const remove = line.querySelector("button")!;
   remove.ariaLabel = words.remove(momentName(moment));
-  remove.addEventListener("click", () => {
+  remove.addEventListener("click", ({ timeStamp }) => {
     if (!life) return;
+    takenOut = timeStamp;
     void change({ ...life, moments: life.moments.filter((other) => other !== moment) }, words.removed(momentName(moment)));
     render();
     $("undo").focus();
@@ -342,9 +352,11 @@ function weekAt(px: number, py: number): number | null {
 // ---------- What the person does
 function select(next: number) {
   if (next < 0 || next >= WEEKS) return;
+  if (next !== week) {
+    say("");
+    before = null;
+  }
   choose(next);
-  say("");
-  before = null;
   render();
   // One sentence for screen readers, here only: placing a brick must not say the week again.
   $("heard").textContent = [$("address"), $("dates"), ...$("moments").querySelectorAll<HTMLElement>("li > span")].map((element) => element.innerText).join(". ");
@@ -412,6 +424,13 @@ $("cancel").addEventListener("click", () => {
 $("words").addEventListener("focusin", ({ target }) => {
   if ((target as Element).matches(":focus-visible, input")) (target as Element).scrollIntoView({ block: "nearest" });
 });
+// Taking a brick out moves the page under the pointer: the second half of a double click would press a brick, Undo or another cross. Only time tells a double tap: some browsers count each tap as a first click.
+$("words").addEventListener("click", (event) => {
+  if (takenOut && (event.detail > 1 || (event.detail === 1 && event.timeStamp - takenOut < 400))) {
+    event.preventDefault();
+    event.stopPropagation();
+  } else takenOut = 0;
+}, true);
 $("previous").addEventListener("click", () => select(week - 1));
 $("next").addEventListener("click", () => select(week + 1));
 $("this-week").addEventListener("click", () => {
@@ -433,16 +452,20 @@ day.addEventListener("blur", () => {
   if (!isEmpty) error.scrollIntoView({ block: "nearest" }); // on a small phone, the field may be the last thing on the screen
 });
 
-$("undo").addEventListener("click", () => {
+$("undo").addEventListener("click", ({ detail }) => {
   if (!before) return;
-  void change(before, "");
+  if (before.birth !== life?.birth) choose(thisWeek(before));
+  void change(before, words.undone);
   before = null;
   render();
-  $("address").focus();
+  $("address").focus({ preventScroll: detail > 0 }); // on a phone, a tap leaves the bricks on the screen
 });
+let wasAt = 0; // how far the page was scrolled before admiring, which has nothing to scroll
 $("admire").addEventListener("click", () => {
+  if (!admiring) wasAt = scrollY;
   admiring = !admiring;
   render();
+  if (!admiring) scrollTo(0, wasAt);
 });
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && admiring) $("admire").click();
@@ -461,6 +484,7 @@ $("all").addEventListener("click", () => {
   $("entries").replaceChildren(...momentEntries(life.moments));
   list.showModal();
 });
+list.addEventListener("close", () => $("entries").replaceChildren()); // thousands of elements would slow down every render()
 $("language").addEventListener("click", () => {
   language = language === "fr" ? "en" : "fr";
   words = WORDS[language];
@@ -523,7 +547,7 @@ function followDay() {
   const focused = document.activeElement;
   if (next === week) render();
   else select(next);
-  if (focused && !focused.checkVisibility()) $("address").focus(); // a cross was written again, or Undo is gone
+  refocus(focused);
 }
 document.addEventListener("visibilitychange", followDay);
 addEventListener("focus", followDay);
