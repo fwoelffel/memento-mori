@@ -50,3 +50,4 @@ One line each, with its date and its reason: `- YYYY-MM-DD · This rather than t
 - 2027-01-02 · Node runs the TypeScript of the server directly rather than a second build: one thing less to build and to publish.
 - 2027-01-02 · The CI builds the image with Docker's own actions, in a job of its own, and pushes that very image: what is published is what was checked.
 - 2027-01-02 · A mark in ink on the bricks rather than other colours: the mix of colours is the product. Family has none, since ink shows least on red in protanopia. The ring and the dot, the two closest marks, are on pink and blue, which red-green and blue-yellow colour blindness keep apart.
+- 2027-01-02 · Light only rather than a dark theme too: "dark or morbid" is how the product fails (`DESIGN.md`).
