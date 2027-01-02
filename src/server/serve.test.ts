@@ -19,6 +19,7 @@ async function start(t: TestContext) {
   await writeFile(join(folder, "dist/index.html"), "<h1>app</h1>");
   await writeFile(join(folder, "dist/assets/app-123.js"), "run()");
   await writeFile(join(folder, "dist/fonts/font.woff2"), "font");
+  for (const name of ["icon.svg", "share.png"]) await writeFile(join(folder, "dist", name), "picture");
   const server = await serve({ dist: join(folder, "dist"), folder: join(folder, "data"), port: 0 });
   t.after(async () => {
     server.close();
@@ -125,6 +126,7 @@ test("the server gives the app, and nothing else", async (t) => {
   const page = await fetch(`${base}/?life=demo-life.json`);
   assert.equal(await page.text(), "<h1>app</h1>");
   assert.equal(page.headers.get("Content-Type"), "text/html; charset=utf-8");
+  for (const [path, type] of [["/icon.svg", "image/svg+xml"], ["/share.png", "image/png"]]) assert.equal((await fetch(base + path)).headers.get("Content-Type"), type);
   for (const path of ["/assets/app-123.js", "/fonts/font.woff2"]) assert.match((await fetch(base + path)).headers.get("Cache-Control") ?? "", /immutable/, path);
   for (const path of ["/nowhere", "/..%2fdata/life.json", "//", "/%"]) assert.equal((await fetch(base + path)).status, 404, path);
   assert.equal((await fetch(base, { method: "POST" })).status, 405);

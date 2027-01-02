@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12.25 -16.4 34 34">
+  <!-- One brick, with the slopes, the ink and the red of brick() in src/main.ts. Only two studs, taller, so that it is read at 16 px. -->
+  <g stroke="#16242e" stroke-width="1.8" stroke-linejoin="round">
+    <path fill="#e2382c" d="M-9.5 5.5l19 11V2.75l-19-11z"/>
+    <path fill="#c92c22" d="M9.5 16.5L19 11V-2.75L9.5 2.75z"/>
+    <path fill="#f2594a" d="M0-13.75L19-2.75 9.5 2.75l-19-11z"/>
+    <path fill="#e2382c" d="M-4.4-12.75v4.5a4.4 2.5 0 0 0 8.8 0v-4.5z"/>
+    <ellipse fill="#f2594a" cy="-12.75" rx="4.4" ry="2.5"/>
+    <path fill="#e2382c" d="M5.1-7.25v4.5a4.4 2.5 0 0 0 8.8 0v-4.5z"/>
+    <ellipse fill="#f2594a" cx="9.5" cy="-7.25" rx="4.4" ry="2.5"/>
+  </g>
+</svg>

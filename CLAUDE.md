@@ -18,6 +18,7 @@ Vite and TypeScript, WebGL 2 for the bricks. No framework, no runtime dependency
 - `src/main.ts`: the page. It holds the state, gives the bricks their colours and marks, moves the camera and answers the person. `change()` is the only way to change a life.
 - `public/fonts/`: the typeface and its licence, which is published with it. The server lets browsers keep it for good: a font that changes takes a new name.
 - `public/demo-life.json`: the invented life of the demo.
+- `public/icon.svg`: the icon, one brick. `apple-touch-icon.png` is the same on the sky, and `share.png` is the plate of the demo, for link previews: both are pictures taken of real pages.
 
 `weeks.ts`, `life.ts` and `bricks.ts` do not touch the page: their tests run in Node.
 

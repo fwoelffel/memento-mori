@@ -16,11 +16,12 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--sky); }
-body { font: 500 1rem/1.4 "Figtree", sans-serif; color: var(--ink); accent-color: var(--red); caret-color: var(--red); }
+body { font: 500 1rem/1.4 "Figtree", sans-serif; color: var(--ink); caret-color: var(--red); }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 /* Safari never says :focus-visible of a date field. */
 :focus-visible, input[type="date"]:focus { outline: 3px solid var(--ink); outline-offset: 3px; }
+::selection { background: var(--ink); color: var(--paper); }
 [hidden] { display: none !important; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -30,7 +31,7 @@ main { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 32px; he
 h1 { font-size: 2.75rem; font-weight: 800; line-height: 1; letter-spacing: -0.035em; text-wrap: balance; }
 #lead { margin-top: 8px; font-size: 1.125rem; }
 #shared { margin-top: 4px; font-weight: 700; }
-h2 { flex: 1; font-size: 1.25rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; }
+h2 { flex: 1; font-size: 1.25rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
 .card { background: var(--paper); border: var(--line); border-radius: var(--round); padding: 12px 14px; }
 .error { color: var(--deep-red); font-weight: 700; }
@@ -42,7 +43,7 @@ input[aria-invalid="true"] { border-color: var(--red); }
 input[type="date"] { appearance: none; }
 /* Safari draws an empty date in a pale blue of its own, which only this property changes. */
 #birth:invalid::-webkit-datetime-edit { -webkit-text-fill-color: #3f5868; }
-input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--ink); -webkit-text-fill-color: #fff; }
+input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month-field:focus, input::-webkit-datetime-edit-year-field:focus { background: var(--ink); -webkit-text-fill-color: var(--paper); }
 #setup { display: grid; gap: 8px; }
 #setup label { font-weight: 800; }
 #when { align-items: baseline; margin-bottom: 10px; }
@@ -51,7 +52,7 @@ input::-webkit-datetime-edit-day-field:focus, input::-webkit-datetime-edit-month
 #day-error:not(:empty) { margin-top: 6px; }
 #day { flex: 1; width: auto; min-width: 150px; min-height: 44px; font-size: 1rem; }
 
-.solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: #fff; font-size: 1.125rem; font-weight: 800; }
+.solid { min-height: 48px; padding: 0 20px; border: var(--line); border-radius: var(--round); background: var(--ink); color: var(--paper); font-size: 1.125rem; font-weight: 800; }
 @media (hover: hover) { .solid:hover { background: #2b4352; } }
 .solid:active { translate: 0 2px; }
 a.link { display: inline-flex; align-items: center; color: inherit; }
@@ -77,10 +78,10 @@ a.link { display: inline-flex; align-items: center; color: inherit; }
 #bricks button:focus-visible svg { translate: 0 -5px; }
 @media (hover: hover) { #bricks button:hover svg { translate: 0 -5px; } }
 #bricks button:active svg { translate: 0 4px; transition-duration: 0.05s; }
-#bricks .last { border-color: var(--ink); background: rgb(255 255 255 / 0.42); }
+#bricks .last { border-color: var(--ink); background: color-mix(in srgb, var(--paper) 42%, transparent); }
 
 dialog { max-width: min(440px, 100vw - 32px); margin: auto; color: inherit; }
-dialog::backdrop { background: rgb(22 36 46 / 0.45); }
+dialog::backdrop { background: color-mix(in srgb, var(--ink) 45%, transparent); }
 dialog p { margin-bottom: 14px; font-size: 1.125rem; }
 #list { width: 100%; }
 #list[open] { display: flex; flex-direction: column; }
@@ -98,12 +99,12 @@ footer p { flex-basis: 100%; }
 #scene, #slot { position: absolute; inset: 0; width: 100%; height: 100%; }
 #slot { pointer-events: none; }
 /* White casing: bricks can be red too. */
-#slot path { fill: rgb(226 56 44 / 0.22); stroke: var(--red); stroke-width: 3; stroke-linejoin: round; }
-#slot .halo { fill: none; stroke: #fff; stroke-width: 8; }
+#slot path { fill: color-mix(in srgb, var(--red) 22%, transparent); stroke: var(--red); stroke-width: 3; stroke-linejoin: round; }
+#slot .halo { fill: none; stroke: var(--paper); stroke-width: 8; }
 #no-scene { max-width: 46ch; padding: 24px; }
 #admire { position: absolute; right: 14px; bottom: 14px; }
 /* White casing: the ring falls on the ink of the bricks. */
-#admire:focus-visible { box-shadow: 0 0 0 3px #fff; }
+#admire:focus-visible { box-shadow: 0 0 0 3px var(--paper); }
 
 .admiring main { display: block; padding: 0; }
 .admiring #words { display: none; }
@@ -117,7 +118,7 @@ footer p { flex-basis: 100%; }
   .admiring #view { height: 100dvh; }
 }
 /* The form scrolls under the view, so that a brick is seen falling. */
-@media (max-width: 860px) and (min-height: 500px) {
+@media screen and (max-width: 860px) and (min-height: 500px) {
   /* The shadow is the sky around the view, and hides what scrolls there. */
   body:not(.admiring) #view { position: sticky; top: 16px; z-index: 1; box-shadow: 0 0 0 16px var(--sky); }
   /* Its round corners leave gaps at the top. On an iPhone, Safari also takes this colour for the status bar, where the form would show. */
@@ -143,10 +144,26 @@ footer p { flex-basis: 100%; }
   #text { min-height: 44px; }
   #hint { margin-block: 4px 6px; }
 }
-/* In a column this narrow, the name of the last category can add a third line to the hint, and the bricks must not move. */
+/* At these widths, the name of the last category can add a line to the hint, and the bricks must not move. */
+@media (min-width: 590px) and (max-width: 690px) {
+  #hint { min-height: 2lh; }
+}
 @media (max-width: 380px), (min-width: 600px) and (max-width: 740px) and (max-height: 480px) {
   #hint { min-height: 3lh; }
 }
 @media (prefers-reduced-motion: reduce) {
   #bricks svg { transition: none; }
+}
+/* These colours show a border that is transparent, and only one brick is the framed one. */
+@media (forced-colors: active) {
+  #bricks button:not(.last) { border-color: Canvas; }
+}
+/* On paper: the words, without what only a screen can do, and the picture as it is on the screen, side by side where the sheet is wide enough. No media query for that: Safari compares the window, not the sheet. */
+@media print {
+  #words :is(button, form, footer, .row:has(input)), #admire, #view:has(#no-scene:not([hidden])) { display: none; }
+  :root body main { display: flex; flex-flow: wrap; align-items: start; gap: 24px; height: auto; padding: 0; }
+  html, #words, #view { background: none; }
+  #words { flex: 1 1 300px; overflow: visible; margin: 0; padding: 0; }
+  #view, .admiring #view { flex: 3 1 480px; height: auto; min-height: 0; border: 0; }
+  #scene { position: static; display: block; height: auto; max-height: 170mm; object-fit: contain; }
 }
