@@ -1,35 +1,16 @@
-import { layBricks } from "./bricks.ts";
 import { birthProblem, CATEGORIES, fits, formatLife, parseLife, TEXT_MAX, weeksOf, type Category, type Life, type Moment } from "./life.ts";
-import { createScene, fallTime, type Box, type Camera, type Color, type Scene } from "./scene.ts";
 import { browserStore, LIFE, linkStore, read, serverStore, write, type Problem } from "./store.ts";
-import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan, YEARS } from "./weeks.ts";
+import { style } from "./styles/bricks/index.ts";
+import type { Drawing, Shown } from "./styles/index.ts";
+import { ROW, toDay, toIso, today, weekOf, WEEKS, weekSpan } from "./weeks.ts";
 import { isLanguage, WORDS, type Language } from "./words.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Three shades of each colour, so that neighbours can be told apart: plain, light, dark.
-const COLORS: Record<Category, string[]> = {
-  family: ["#e2382c", "#f2594a", "#c92c22"],
-  love: ["#f08fb4", "#f9aecb", "#e5719c"],
-  studies: ["#ffd02e", "#ffdf66", "#fbbd14"],
-  work: ["#3d6fd6", "#5d8cea", "#2f5cbd"],
-  travel: ["#1b9a59", "#35b874", "#128049"],
-  other: ["#f58a1f", "#ffa64a", "#e27610"],
-};
-// The mark that tells a category without its colour, in the order the scene counts them: nothing, a ring, a cross, a dot, a line and a bar.
-const MARKS: Record<Category, string> = {
-  family: "",
-  love: "M-.21 0a.21 .21 0 1 0 .42 0a.21 .21 0 1 0-.42 0",
-  studies: "M0-.19V.19M-.19 0H.19",
-  work: "M-.08 0a.08 .08 0 1 0 .16 0a.08 .08 0 1 0-.16 0",
-  travel: "M-.19 0H.19",
-  other: "M0-.19V.19",
-};
-const rgb = (hex: string): Color => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255) as unknown as Color;
-const SHADES = Object.fromEntries(Object.entries(COLORS).map(([category, shades]) => [category, shades.map(rgb)])) as Record<Category, Color[]>;
-const WHITES = ["#ffffff", "#f3f9fc", "#e9f3f8"].map(rgb);
-// --sky and --plate of style.css, written again: Safari can run this before the styles are there to be read.
-const [SKY, PLATE, STUD] = ["#8ed0f2", "#bfe6f8", "#cbecfa"].map(rgb);
+const sheet = new CSSStyleSheet(); // a <style> would be refused by a server that only allows its own files
+sheet.replaceSync(style.css);
+document.adoptedStyleSheets = [sheet];
+document.body.hidden = false;
 
 // ?life=<path or address> shows the life of that file, and never touches the one that is kept.
 const link = new URLSearchParams(location.search).get("life");
@@ -41,7 +22,8 @@ const LANGUAGE = "memento-mori:language";
 
 const chosen = read(LANGUAGE);
 let language: Language = isLanguage(chosen) ? chosen : navigator.language.startsWith("fr") ? "fr" : "en";
-let words = WORDS[language];
+const wordsIn = (spoken: Language) => ({ ...WORDS[spoken], ...style.words[spoken] });
+let words = wordsIn(language);
 let life: Life | null = null;
 let misfit: Life | null = null; // the life that is kept, while it cannot be shown: its date of birth must be corrected first
 let isLoaded = false;
@@ -54,7 +36,7 @@ let last: Category = CATEGORIES[0];
 let fixing = false; // the birth date is being corrected
 let admiring = false;
 let takenOut = 0; // when a press took a brick out; 0 once another press has come
-let fallen: { moment: Moment; start: number } | null = null; // the last brick placed
+let placed: Shown["placed"] = null;
 
 const thisWeek = ({ birth }: Life, day = today()) => Math.min(weekOf(birth, day), WEEKS - 1);
 
@@ -146,28 +128,13 @@ function say(message: string) {
 }
 
 // ---------- The words
-function brick(category: Category): string {
-  const [plain, light, dark] = COLORS[category];
-  const point = (x: number, y: number, z: number) => [(x - z) * 9.5, (x + z) * 5.5 - y * 11];
-  const face = (color: string, ...points: number[][]) => `<path fill="${color}" d="M${points.map(([x, y, z]) => point(x, y, z).join(" ")).join("L")}Z"/>`;
-  // The mark of its category, larger than on the plate to be read in a list.
-  const print = (x: number, z: number, right: number) => `<path transform="translate(${point(x, 0.625, z).join(" ")}) matrix(${right * 9.5} 5.5 0 -11 0 0) scale(1.7)" d="${MARKS[category]}"/>`;
-  const studs = [0, 1, 2, 3, 4, 5].map((k) => {
-    const [x, y] = point((k % 3) + 0.5, 1.25, Math.floor(k / 3) + 0.5);
-    return `<path fill="${plain}" d="M${x - 4} ${y - 3}v3a4 2.3 0 0 0 8 0v-3z"/><ellipse cx="${x}" cy="${y - 3}" rx="4" ry="2.3" fill="${light}"/>`;
-  });
-  return `<svg viewBox="-21 -20 52 50" aria-hidden="true"><g stroke="var(--ink)" stroke-width="1.5" stroke-linejoin="round">
-    ${face(plain, [0, 0, 2], [3, 0, 2], [3, 1.25, 2], [0, 1.25, 2])}${face(dark, [3, 0, 0], [3, 0, 2], [3, 1.25, 2], [3, 1.25, 0])}
-    ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g><g fill="none" stroke="var(--ink)" stroke-width=".16" stroke-linecap="round">${print(1.5, 2, 1)}${print(3, 1, -1)}</g></svg>`;
-}
-
 /** The chosen language, in the region of the browser: 31 December in the United Kingdom, December 31 in the United States. */
 const dateFormat = () => new Intl.DateTimeFormat(navigator.languages.find((tag) => tag.startsWith(language)) ?? language, { dateStyle: "long", timeZone: "UTC" });
 const momentName = ({ text, category }: Moment) => text || words.categories[category];
 
 function momentLine(moment: Moment): HTMLLIElement {
   const line = document.createElement("li");
-  line.innerHTML = `${brick(moment.category)}<span></span><button type="button" class="icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>`;
+  line.innerHTML = `${style.picture(moment.category)}<span></span><button type="button" class="icon"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>`;
   const text = line.querySelector("span")!;
   if (moment.text) text.append(Object.assign(document.createElement("b"), { textContent: moment.text }));
   text.append(words.categories[moment.category]);
@@ -188,7 +155,7 @@ function momentEntries(moments: Moment[]): HTMLLIElement[] {
   const format = dateFormat();
   return moments.toSorted((a, b) => toDay(a.start) - toDay(b.start)).map((moment) => {
     const entry = document.createElement("li");
-    entry.innerHTML = `<button type="button">${brick(moment.category)}<span></span></button>`;
+    entry.innerHTML = `<button type="button">${style.picture(moment.category)}<span></span></button>`;
     const text = entry.querySelector("span")!;
     if (moment.text) text.append(Object.assign(document.createElement("b"), { textContent: moment.text }));
     text.append(`${words.categories[moment.category]}, ${format.formatRange(toDay(moment.start) * 864e5, toDay(moment.end) * 864e5)}`);
@@ -201,7 +168,7 @@ function momentEntries(moments: Moment[]): HTMLLIElement[] {
   });
 }
 
-/** Writes the page again from the life and the chosen week. The bricks are only laid again for another life, another day or another scene. */
+/** Writes the page again from the life and the chosen week. The life is only laid again when it is another one, on another day or in another drawing. */
 function render() {
   const now = today();
   const setup = !life || fixing;
@@ -225,9 +192,9 @@ function render() {
   $("private").textContent = (isServed ? words.onServer : words.private) + ($("export").hidden ? "" : ` ${words.advice}`);
   $("import").hidden = fixing || !!link || isShut;
   $("undo").hidden = !before || setup;
-  $("admire").hidden = setup || !scene;
+  $("admire").hidden = setup || !drawing;
   $("admire").textContent = admiring ? words.back : words.admire;
-  $("view").classList.toggle("ready", !setup && !!scene);
+  $("view").classList.toggle("ready", !setup && !!drawing);
   document.body.classList.toggle("admiring", admiring);
   const lived = life ? Math.min(weekOf(life.birth, now), WEEKS) : 0;
   const count = life?.moments.length ?? 0;
@@ -263,120 +230,50 @@ function render() {
     $<HTMLInputElement>("text").placeholder = week < here ? words.past : week > here ? words.future : words.present;
   }
   $("framed").textContent = words.categories[last];
-  for (const [k, button] of [...$("bricks").children].entries()) {
+  for (const [k, button] of [...$("categories").children].entries()) {
     button.lastChild!.textContent = words.categories[CATEGORIES[k]];
     button.classList.toggle("last", CATEGORIES[k] === last);
   }
-  if (life !== laidFrom.life || now !== laidFrom.now || scene !== laidFrom.scene) build(now);
+  if (life !== laidFrom.life || now !== laidFrom.now || drawing !== laidFrom.drawing) {
+    laidFrom = { life, now, drawing };
+    drawing?.lay(shown(), now);
+  }
   wake();
 }
 
-// ---------- The bricks
+// ---------- The drawing
 const view = $("view");
 const canvas = $<HTMLCanvasElement>("scene");
-const slot = document.querySelectorAll("#slot path");
+const over = document.querySelector<SVGSVGElement>("#over")!;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const touch = matchMedia("(pointer: coarse)");
 const clock = () => performance.now() / 1000;
-const DROP = 6;
-let scene: Scene | null = null;
-let heights: number[] = Array<number>(WEEKS).fill(0);
-let laidFrom: { life: Life | null; now: number; scene: Scene | null } = { life: null, now: 0, scene: null }; // a life is replaced, never changed in place: comparing it is enough
+let drawing: Drawing | null = null;
+let laidFrom: { life: Life | null; now: number; drawing: Drawing | null } = { life: null, now: 0, drawing: null }; // a life is replaced, never changed in place: comparing it is enough
+const shown = (): Shown => ({ life, week, fixing, admiring, placed, calm: calm.matches, time: clock() });
 
 function start() {
   try {
-    scene = createScene(canvas);
-    scene.resize(view.clientWidth, view.clientHeight);
+    drawing = style.draw(canvas, over);
+    drawing.resize(view.clientWidth, view.clientHeight);
   } catch (error) {
     console.error(error);
     $("no-scene").hidden = false;
   }
 }
 
-function build(now: number) {
-  laidFrom = { life, now, scene };
-  const box = { depth: 1, mark: 0, studs: true, glass: false, drop: 0 };
-  const boxes: Box[] = [{ ...box, x: -0.7, y: -1, z: -0.7, length: ROW + 1.4, height: 1, depth: YEARS + 1.4, color: PLATE, studs: false }];
-  for (let row = 0; row < YEARS; row++) boxes.push({ ...box, x: 0, y: 0, z: row, length: ROW, height: 0, color: STUD });
-  if (life) {
-    const laid = layBricks(life, now);
-    heights = laid.heights;
-    for (const { week: at, length, y, height, moment, future } of laid.bricks) {
-      const [x, z] = [at % ROW, Math.floor(at / ROW)];
-      const color = moment ? SHADES[moment.category][Math.round(at + y) % 3] : WHITES[(z * 7 + x) % 3];
-      const drop = moment && moment === fallen?.moment && !calm.matches ? DROP : 0;
-      boxes.push({ ...box, x, y, z, length, height, color, mark: moment ? Object.keys(MARKS).indexOf(moment.category) : 0, glass: future ?? false, drop });
-    }
-  }
-  scene?.set(boxes);
-}
-
-let camera: Camera | null = null;
-/** Where the camera goes: the whole plate to admire it, the chosen week to build. */
-function aim(): Camera {
-  const [width, height] = [view.clientWidth, view.clientHeight];
-  if (!life || admiring) {
-    const pitch = Math.atan(Math.SQRT1_2); // true isometric
-    const diagonal = (ROW + YEARS + 3) * Math.SQRT1_2;
-    const zoom = Math.min((width * 0.94) / diagonal, (height * 0.9) / (diagonal * Math.sin(pitch) + 5));
-    return { x: ROW / 2, z: YEARS / 2, zoom, yaw: Math.PI / 4, pitch };
-  }
-  const [yaw, pitch] = [0.5, 0.7];
-  const up = Math.max(0, heights[week] - 4) / Math.tan(pitch); // a tall stack must not leave the view by the top
-  const zoom = Math.min(27, Math.max(touch.matches ? 24 : 16, height / 24)); // a finger needs larger studs
-  return { x: (week % ROW) + 0.5 - Math.sin(yaw) * up, z: Math.floor(week / ROW) + 0.5 - Math.cos(yaw) * up, zoom, yaw, pitch };
-}
-
 let asked = 0;
-let drawn = 0;
 function wake() {
   asked ||= requestAnimationFrame(frame);
 }
 function frame() {
   asked = 0;
-  if (!scene) return;
-  const time = clock();
-  const goal = aim();
-  const share = calm.matches || !camera ? 1 : 1 - Math.exp(-Math.min(0.05, time - drawn) * 5.5);
-  drawn = time;
-  const from = camera ?? goal;
-  const glide = (key: keyof Camera) => (Math.abs(goal[key] - from[key]) < 0.002 ? goal[key] : from[key] + (goal[key] - from[key]) * share);
-  camera = { x: glide("x"), z: glide("z"), zoom: glide("zoom"), yaw: glide("yaw"), pitch: glide("pitch") };
-  const since = time - (fallen?.start ?? time); // counted from the last brick: in a page left open for days, the clock is too large a number for the shader
-  const landing = fallen && !calm.matches ? fallTime(DROP) : -9;
-  const at = fallen && life ? weeksOf(life.birth, fallen.moment)[0] : 0;
-  scene.render(camera, since, { x: (at % ROW) + 0.5, z: Math.floor(at / ROW) + 0.5, time: landing }, SKY);
-  drawSlot(scene, camera);
-  const settled = (Object.keys(goal) as (keyof Camera)[]).every((key) => camera?.[key] === goal[key]);
-  if (!settled || since < landing + 2) wake();
+  if (drawing?.frame(shown())) wake();
 }
 
 /** Draws at once, when the canvas is about to be shown or printed: a browser does not keep its picture any longer. */
 function drawNow() {
   cancelAnimationFrame(asked);
   frame();
-}
-
-/** The red slot of the chosen week. */
-function drawSlot(from: Scene, seen: Camera) {
-  let line = "";
-  if (life && !admiring && !fixing) {
-    const [x, z] = [week % ROW, Math.floor(week / ROW)];
-    const corners = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]];
-    line = `M${corners.map(([a, b]) => from.project(seen, a, heights[week], b).join(" ")).join("L")}Z`;
-  }
-  for (const path of slot) path.setAttribute("d", line);
-}
-
-/** The week seen at a point of the view: going down from the highest brick, the first one met. */
-function weekAt(px: number, py: number): number | null {
-  if (!scene || !camera) return null;
-  for (let y = Math.max(...heights); y >= 0; y -= 0.1) {
-    const [x, z] = scene.unproject(camera, px, py, y).map(Math.floor);
-    const at = z * ROW + x;
-    if (x >= 0 && x < ROW && z >= 0 && z < YEARS && heights[at] >= y - 0.1) return at;
-  }
-  return null;
 }
 
 // ---------- What the person does
@@ -398,7 +295,7 @@ function place(category: Category) {
   const [first, end] = weekSpan(life.birth, week);
   const moment: Moment = { text: field.value.trim(), start: toIso(first), end: toIso(end), category };
   last = category;
-  fallen = { moment, start: clock() };
+  placed = { moment, start: clock() };
   void change({ ...life, moments: [...life.moments, moment] }, words.placed(momentName(moment)));
   field.value = "";
   render();
@@ -407,9 +304,9 @@ function place(category: Category) {
 for (const category of CATEGORIES) {
   const button = document.createElement("button");
   button.type = "button";
-  button.innerHTML = `${brick(category)}<span></span>`;
+  button.innerHTML = `${style.picture(category)}<span></span>`;
   button.addEventListener("click", () => place(category));
-  $("bricks").append(button);
+  $("categories").append(button);
 }
 $<HTMLInputElement>("text").maxLength = TEXT_MAX;
 // A key held down places one brick, not one at each repeat.
@@ -500,7 +397,7 @@ addEventListener("keydown", (event) => {
 view.addEventListener("click", (event) => {
   if (!life || fixing || (event.target as Element).closest("button")) return;
   const box = canvas.getBoundingClientRect();
-  const at = weekAt(event.clientX - box.left, event.clientY - box.top);
+  const at = drawing?.weekAt(event.clientX - box.left, event.clientY - box.top) ?? null;
   if (at === null) return;
   admiring = false;
   select(at);
@@ -514,7 +411,7 @@ $("all").addEventListener("click", () => {
 list.addEventListener("close", () => $("entries").replaceChildren()); // thousands of elements would slow down every render()
 $("language").addEventListener("click", () => {
   language = language === "fr" ? "en" : "fr";
-  words = WORDS[language];
+  words = wordsIn(language);
   write(LANGUAGE, language);
   say("");
   clearErrors();
@@ -543,7 +440,7 @@ let picked: Life | null = null;
 function bringIn(next: Life) {
   void change(next, words.imported);
   choose(thisWeek(next));
-  fallen = null;
+  placed = null;
   render();
   $("address").focus();
 }
@@ -584,7 +481,7 @@ addEventListener("focus", followDay);
 // A phone takes the graphics away from a page left in the background.
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
-  scene = null;
+  drawing = null;
 });
 canvas.addEventListener("webglcontextrestored", () => {
   start();
@@ -592,8 +489,8 @@ canvas.addEventListener("webglcontextrestored", () => {
 });
 calm.addEventListener("change", wake);
 new ResizeObserver(([{ contentRect }]) => {
-  scene?.resize(view.clientWidth, view.clientHeight); // it empties the canvas
-  $("slot").setAttribute("viewBox", `0 0 ${contentRect.width} ${contentRect.height}`); // on paper, the slot follows the size of the picture
+  drawing?.resize(view.clientWidth, view.clientHeight); // it empties the canvas
+  over.setAttribute("viewBox", `0 0 ${contentRect.width} ${contentRect.height}`); // on paper, it follows the size of the picture
   drawNow();
 }).observe(view);
 matchMedia("(min-resolution: 1.5dppx)").addEventListener("change", wake); // on a sharper screen, the view keeps its size. Between two screens on the same side of 1.5, the next gesture draws it again

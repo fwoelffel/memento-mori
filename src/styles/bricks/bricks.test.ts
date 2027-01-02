@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { layBricks } from "./bricks.ts";
-import type { Moment } from "./life.ts";
-import { ROW, toDay, toIso, weekOf, WEEKS, weekSpan } from "./weeks.ts";
+import type { Moment } from "../../life.ts";
+import { ROW, toDay, toIso, weekOf, WEEKS, weekSpan } from "../../weeks.ts";
 
 const birth = "1991-05-14";
 const today = toDay("2027-01-01");

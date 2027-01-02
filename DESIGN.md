@@ -13,7 +13,7 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 | Ink | `#16242e` | text, lines, focus, solid buttons, outlines and marks of the bricks |
 | Sky | `#8ed0f2` | background of the page and of the view |
 | Plate | `#bfe6f8` | the plate, and what lights up under the pointer in a list or behind an arrow or a cross |
-| Stud | `#cbecfa` | the empty studs (`main.ts`) |
+| Stud | `#cbecfa` | the empty studs (`drawing.ts`) |
 | Paper | `#fff` | cards and fields |
 | Red | `#e2382c` | where the brick goes, a refused field, caret |
 | Deep red | `#96180f` | error text: red is too faint to read on the sky |
@@ -21,11 +21,11 @@ How the page looks and moves, and why. What it does and its words: `PRODUCT.md`.
 | Empty date | `#3f5868` | the date of birth not yet given, in Safari |
 | Ink, lighter | `#2b4352` | a solid button under the pointer |
 
-Values live in `src/style.css`, and those of the scene and the small bricks in `src/main.ts`, except the ink of the scene, written as decimals in the shader of `src/scene.ts`. The sky is also the `theme-color` of `index.html`. `public/icon.svg` and `docs/try-the-demo.svg` write the ink and the three reds of Family again. The pictures show them all: `public/apple-touch-icon.png`, `public/share.png` and those of the README in `docs/`. Change every copy together, and take the pictures again.
+Values live in `src/styles/bricks/`: `bricks.css` for the page, `drawing.ts` for the scene and `picture.ts` for the small bricks, except the ink of the scene, written as decimals in the shader of `scene.ts`. The sky is also the `theme-color` of `index.html`, and the background of `src/page.css` until the sheet is there. `public/icon.svg` and `docs/try-the-demo.svg` write the ink and the three reds of Family again. The pictures show them all: `public/apple-touch-icon.png`, `public/share.png` and those of the README in `docs/`. Change every copy together, and take the pictures again.
 
 A lived week is white in one of three tones, `#ffffff`, `#f3f9fc` or `#e9f3f8`, so that the field reads as many bricks.
 
-Each category has three shades (`COLORS` in `main.ts`). On the plate, a brick takes one, so that neighbours can be told apart. In the small bricks of the page, the three are its faces: plain in front, light on top, dark on the side.
+Each category has three shades (`COLORS` in `picture.ts`). On the plate, a brick takes one, so that neighbours can be told apart. In the small bricks of the page, the three are its faces: plain in front, light on top, dark on the side.
 
 | Category | Plain | Light | Dark | Mark |
 | --- | --- | --- | --- | --- |

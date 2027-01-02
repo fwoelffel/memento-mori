@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-12.25 -16.4 34 34">
-  <!-- One brick, with the slopes, the ink and the red of brick() in src/main.ts. Only two studs, taller, so that it is read at 16 px. -->
+  <!-- One brick, with the slopes, the ink and the red of src/styles/bricks/picture.ts. Only two studs, taller, so that it is read at 16 px. -->
   <g stroke="#16242e" stroke-width="1.8" stroke-linejoin="round">
     <path fill="#e2382c" d="M-9.5 5.5l19 11V2.75l-19-11z"/>
     <path fill="#c92c22" d="M9.5 16.5L19 11V-2.75L9.5 2.75z"/>
