@@ -6,7 +6,7 @@ Build your life in weeks: a week is a stud, a moment is a brick.
 
 Give your date of birth, and the weeks you have lived are laid as white bricks. Then choose a week, write a few words if you want to, and place a brick in the colour of the moment: family, love, studies, work, travel or other. The whole plate can be admired in 3D.
 
-In English and in French. It needs a browser with WebGL 2.
+In English and in French. The bricks are drawn with WebGL 2: in a browser without it, the page works in words.
 
 ## Your data
 Everything stays in your browser, or in one file on [your own server](#host-your-life). There is no account and no audience measurement.

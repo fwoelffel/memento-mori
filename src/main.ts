@@ -58,6 +58,13 @@ const thisWeek = ({ birth }: Life, day = today()) => Math.min(weekOf(birth, day)
 function choose(next: number) {
   week = next;
   seenDay = today();
+  clearErrors();
+}
+
+/** What was wrong with a date is over, or was said in the other language. */
+function clearErrors() {
+  $("birth-error").textContent = $("day-error").textContent = "";
+  $<HTMLInputElement>("birth").ariaInvalid = "false";
 }
 
 async function open() {
@@ -79,7 +86,7 @@ async function change(next: Life, message: string) {
   before = life;
   life = next;
   if (problem !== "offline") problem = undefined; // only open() knows that the server is back
-  say(message);
+  say(problem ? words[problem] : message); // a server out of reach is about to refuse the change
   const trouble = await store.save(next);
   if (!trouble) return;
   if (trouble === "notSaved") {
@@ -114,7 +121,8 @@ function brick(category: Category): string {
     ${face(light, [0, 1.25, 0], [3, 1.25, 0], [3, 1.25, 2], [0, 1.25, 2])}${studs.join("")}</g><g fill="none" stroke="#16242e" stroke-width=".16" stroke-linecap="round">${print(1.5, 2, 1)}${print(3, 1, -1)}</g></svg>`;
 }
 
-const dateFormat = () => new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" });
+/** The chosen language, in the region of the browser: 31 December in the United Kingdom, December 31 in the United States. */
+const dateFormat = () => new Intl.DateTimeFormat(navigator.languages.find((tag) => tag.startsWith(language)) ?? language, { dateStyle: "long", timeZone: "UTC" });
 const momentName = ({ text, category }: Moment) => text || words.categories[category];
 
 function momentLine(moment: Moment): HTMLLIElement {
@@ -165,19 +173,20 @@ function render() {
   $("setup").hidden = !setup || isShut;
   $("building").hidden = setup;
   $("moments").hidden = setup;
+  $("build").textContent = fixing ? words.correct : words.build;
   $("cancel").hidden = !fixing;
   $("fix-birth").hidden = setup || !!link;
   $("mine").hidden = !link;
   $("shared").hidden = !link || !life;
   $("shared").textContent = link === DEMO ? words.demo : words.shared;
   $("private").hidden = !!link || problem === "notSaved";
-  if (isServed) $("private").textContent = words.onServer;
-  $("export").hidden = setup && !canExportText();
+  $("export").hidden = setup && problem !== "notSaved" && !canExportText(); // these two problems say to export
+  $("private").textContent = (isServed ? words.onServer : words.private) + ($("export").hidden ? "" : ` ${words.advice}`);
   $("import").hidden = fixing || !!link || isShut;
   $("undo").hidden = !before || setup;
   $("admire").hidden = setup || !scene;
   $("admire").textContent = admiring ? words.back : words.admire;
-  $("view").classList.toggle("ready", !setup);
+  $("view").classList.toggle("ready", !setup && !!scene);
   document.body.classList.toggle("admiring", admiring);
   const lived = life ? Math.min(weekOf(life.birth, now), WEEKS) : 0;
   const count = life?.moments.length ?? 0;
@@ -204,6 +213,7 @@ function render() {
       // Only then: setting them cuts short a date being typed.
       day.min = birth;
       day.max = toIso(weekSpan(birth, WEEKS - 1)[1]);
+      $("day-error").textContent = ""; // it named the other date of birth
     }
     const shown = toDay(day.value);
     if (!(start <= shown && shown <= end)) day.value = toIso(start);
@@ -366,7 +376,7 @@ $("setup").addEventListener("submit", (event) => {
   field.ariaInvalid = String(problem !== null);
   if (problem) return field.focus();
   fixing = false;
-  void change({ birth: field.value, moments: life?.moments ?? [] }, "");
+  void change({ birth: field.value, moments: life?.moments ?? [] }, life && life.birth !== field.value ? words.corrected : "");
   before = null;
   choose(thisWeek(life!));
   render();
@@ -375,13 +385,13 @@ $("setup").addEventListener("submit", (event) => {
 $("fix-birth").addEventListener("click", () => {
   fixing = true;
   $<HTMLInputElement>("birth").value = life?.birth ?? "";
+  say("");
   render();
   $("birth").focus();
 });
 $("cancel").addEventListener("click", () => {
   fixing = false;
-  $("birth-error").textContent = "";
-  $<HTMLInputElement>("birth").ariaInvalid = "false";
+  clearErrors();
   render();
   $("fix-birth").focus();
 });
@@ -402,10 +412,13 @@ day.addEventListener("change", () => {
   if (life && day.value && day.validity.valid) select(weekOf(life.birth, toDay(day.value)));
 });
 day.addEventListener("blur", () => {
-  if (day.value && day.validity.valid) return;
+  if (!life || (day.value && day.validity.valid)) return;
+  const isEmpty = !day.value && !day.validity.badInput;
   day.value = "";
   render();
-  say(words.offPlate);
+  const error = $("day-error");
+  error.textContent = isEmpty ? "" : words.offPlate(dateFormat().format(toDay(life.birth) * 864e5));
+  if (!isEmpty) error.scrollIntoView({ block: "nearest" }); // on a small phone, the field may be the last thing on the screen
 });
 
 $("undo").addEventListener("click", () => {
@@ -441,7 +454,7 @@ $("language").addEventListener("click", () => {
   words = WORDS[language];
   write(LANGUAGE, language);
   say("");
-  $("birth-error").textContent = "";
+  clearErrors();
   render();
 });
 
