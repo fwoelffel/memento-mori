@@ -43,7 +43,7 @@ A life in weeks is built brick by brick and looked at in 3D, as an object, rathe
 - Print the plate as it is on the screen, whole or around the chosen week with its dates and its moments.
 - Keep the life in the browser or, chosen at installation, in a file on one's own server, the same on every device. A change made elsewhere in the meantime is never written over: the last one made here is refused, and the page says so.
 - Open a life by its address, such as the invented one of the demo, without touching the one that is kept. Things can be tried out in it, and nothing is kept; the page says so from the start.
-- Correct the date of birth: the moments keep their dates.
+- Correct the date of birth: the moments keep their dates. One of a week stays one brick, on the week where its middle day falls.
 - Export the life to a file, and import one. A file that is not a life, or has a part that cannot be read, is refused as a whole. Replacing a life asks first, and can be undone.
 
 **Lasting limits**
